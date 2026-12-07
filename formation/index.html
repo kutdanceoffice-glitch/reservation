@@ -78,7 +78,7 @@ header h1{font-size:1.1rem;margin:0;flex:1;min-width:0;white-space:nowrap;overfl
 .clip .ch{position:absolute;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center}
 .clip .ch.l{left:-1px}.clip .ch.r{right:-1px}
 .clip .ch:after{content:"";width:4px;height:24px;border-radius:2px;background:var(--accent)}
-.tr{position:absolute;top:96px;height:8px;border-top:1px dashed var(--line2)}
+.tr{z-index:1;pointer-events:none;position:absolute;top:96px;height:8px;border-top:1px dashed var(--line2)}
 #head{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);pointer-events:none}
 
 /* 選んだフォーメーションの操作 */
@@ -219,6 +219,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <h3>曲とカウント</h3>
     <div class="row"><label for="sBpm">テンポ（BPM）</label><input type="number" id="sBpm" min="40" max="240" step="0.1"></div>
     <div class="row"><label>テンポをタップで測る</label><button class="btn sm" id="tap">拍に合わせて押す</button></div>
+    <div class="row"><label for="sMove">移動にかける長さ（間があいていないとき）</label><select id="sMove"><option value="2">2拍</option><option value="4">4拍</option><option value="6">6拍</option><option value="8">8拍</option></select></div>
     <div class="row"><label for="sOff">1カウント目の位置（秒）</label><input type="number" id="sOff" min="0" step="0.01"></div>
     <div class="row"><label>いまの再生位置を1カウント目にする</label><button class="btn sm" id="setOff">合わせる</button></div>
     <p class="note" id="audioNote"></p>
@@ -237,7 +238,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <div class="row"><label for="uW">ステージの横幅（m）</label><input type="number" id="uW" min="2" max="40" step="0.5" value="10"></div>
     <div class="row"><label for="uD">奥行き（m）</label><input type="number" id="uD" min="2" max="30" step="0.5" value="6"></div>
     <h3>名前と色</h3>
-    <p class="note">丸を押すと色が変わります。あとからメンバーのボタンで変えられます。</p>
+    <p class="note">丸を押すと色を選べます。あとから「○人」のボタンで変えられます。</p>
     <div id="uPeople"></div>
     <div class="pick" style="padding-top:16px"><button class="btn pri" id="uGo">作る</button></div>
   </div>
@@ -316,6 +317,15 @@ const firebaseConfig = {
 const AUDIO_MAX = 10 * 1024 * 1024;   // 曲は10MBまで
 const CHUNK = 768 * 1024;             // 曲を分けて保存する大きさ（base64で約1MB）
 const COLORS = ["#8A8A8A","#C0504D","#D98C3F","#C9B03A","#5E9E5A","#4A86B8","#7B68B0","#C26A9A"];
+// 人数に合わせた、見分けやすい色（白い文字が読める濃さ）
+const BASE = ["#E0524A","#3F7FD8","#4FA35A","#E08A2E","#9056C8","#2AA3A8","#D04F98","#B8A12C","#6B7FB8","#8D6E63","#5D9C3A","#C2643A"];
+function palette(n){
+  n = Math.max(n, 2);
+  if (n <= BASE.length) return BASE.slice(0, n);
+  const out = BASE.slice();
+  for (let i = BASE.length; i < n; i++) { const h = Math.round((i * 137.508) % 360), l = i % 2 ? 42 : 52; out.push(`hsl(${h} 55% ${l}%)`); }
+  return out;
+}
 const $ = id => document.getElementById(id);
 const uid = () => Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 8);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -334,7 +344,7 @@ const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ 
 
 function newWork(){
   const d = [["A",-2,2],["B",0,2],["C",2,2],["D",-1,3.5],["E",1,3.5]];
-  const dancers = d.map(([n],i) => ({id:uid(), name:n, color:COLORS[0]}));
+  const dancers = d.map(([n],i) => ({id:uid(), name:n, color:palette(d.length)[i]}));
   const pos = {}; dancers.forEach((p,i) => pos[p.id] = [d[i][1], d[i][2]]);
   return { id:uid(), name:"新しい作品", updated:Date.now(), owner:user.uid, ownerName:myName(),
     stage:{w:10, d:6, step:1, snap:0.5}, bpm:120, offset:0, clips:[],
@@ -374,17 +384,20 @@ const sortedForms = () => W.forms.slice().sort((a,b) => a.start - b.start);
 const formEnd = f => f.start + f.len;
 const lastBeat = () => Math.max(...W.forms.map(formEnd));
 
+/** 次のフォーメーションへ動く区間 [始め, 終わり]（拍）。間があいていればその間、続いていれば次の始まりの前の数拍 */
+const moveBeats = () => W.move || 4;
+function moveSpan(a, b){
+  const gap = b.start - formEnd(a);
+  if (gap >= 1) return [formEnd(a), b.start];
+  return [Math.max(a.start + a.len / 2, b.start - moveBeats()), b.start];
+}
 /** 拍 b の時点の位置（移動中はなめらかに動く） */
 function positionsAt(b){
   const fs = sortedForms(); const out = {};
-  let cur = fs[0], next = null, t = 0;
-  for (let i = 0; i < fs.length; i++){
-    const f = fs[i];
-    if (b >= f.start && b < formEnd(f)) { cur = f; next = null; break; }
-    if (b >= formEnd(f) && fs[i+1] && b < fs[i+1].start) { cur = f; next = fs[i+1]; t = (b - formEnd(f)) / (fs[i+1].start - formEnd(f)); break; }
-    if (b >= formEnd(f)) cur = f;
-  }
-  const e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+  let i = 0; while (i + 1 < fs.length && b >= fs[i+1].start) i++;
+  const cur = fs[i], nx = fs[i+1]; let next = null, t = 0;
+  if (nx && b >= cur.start) { const [s0, s1] = moveSpan(cur, nx); if (b > s0 && s1 > s0) { next = nx; t = Math.min(1, (b - s0) / (s1 - s0)); } }
+  const e = (1 - Math.cos(Math.PI * t)) / 2;   // ゆっくり出て、ゆっくり止まる
   W.dancers.forEach(p => {
     const a = cur.pos[p.id] || [0,1]; const z = next ? (next.pos[p.id] || a) : a;
     out[p.id] = [a[0] + (z[0]-a[0]) * e, a[1] + (z[1]-a[1]) * e];
@@ -652,7 +665,7 @@ function renderTimeline(){
   const fs = sortedForms(); let bh = "";
   fs.forEach((f, i) => {
     const nx = fs[i+1];
-    if (nx && nx.start > formEnd(f)) bh += `<div class="tr" style="left:${bx(formEnd(f))}px;width:${(nx.start-formEnd(f))*pxb}px"></div>`;
+    if (nx) { const [s0, s1] = moveSpan(f, nx); bh += `<div class="tr" style="left:${bx(s0)}px;width:${(s1-s0)*pxb}px"></div>`; }
     bh += `<div class="blk${f.id===selF?" sel":""}" data-f="${f.id}" style="left:${bx(f.start)}px;width:${f.len*pxb}px">${i+1}${f.name?" "+esc(f.name):""}${f.id===selF?'<span class="h" data-h="1"></span>':""}</div>`;
   });
   $("blocks").innerHTML = bh;
@@ -673,8 +686,8 @@ function drawWave(width){
   renderClipOps();
 }
 function renderClipOps(){
-  const on = canEdit() && (W.clips || []).some(c => c.id === selClip);
-  $("clipOps").hidden = !on;
+  $("clipOps").hidden = !(canEdit() && (W.clips || []).length);
+  $("cDel").hidden = !(W.clips || []).some(c => c.id === selClip);
 }
 function placeHead(follow){
   const x = bx(beat); $("head").style.left = x + "px";
@@ -832,15 +845,15 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e =
 $("openSettings").onclick = () => {
   taps = []; $("tap").textContent = "拍に合わせて押す";
   $("sName").value = W.name; $("sW").value = W.stage.w; $("sD").value = W.stage.d; $("sStep").value = W.stage.step; $("sSnap").value = W.stage.snap;
-  $("sBpm").value = W.bpm; $("sOff").value = W.offset;
+  $("sBpm").value = W.bpm; $("sOff").value = W.offset; $("sMove").value = String(W.move || 4);
   $("audioNote").textContent = (W.clips || []).length ? `曲：${W.clips.length}本（タイミングの段で、動かす・端を短くする・カットができます）` : "曲がなくても、テンポに合わせて再生できます。曲は音符のボタンから何本でも足せます（1本10MBまで）。";
   snapshot(); $("dSet").showModal();
 };
 const num = (id, lo, hi, def) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
-["sName","sW","sD","sStep","sSnap","sBpm","sOff"].forEach(id => $(id).addEventListener("change", () => {
+["sName","sW","sD","sStep","sSnap","sBpm","sOff","sMove"].forEach(id => $(id).addEventListener("change", () => {
   W.name = $("sName").value.trim() || "名前なし";
   W.stage.w = num("sW", 2, 40, 10); W.stage.d = num("sD", 2, 30, 6); W.stage.step = parseFloat($("sStep").value); W.stage.snap = parseFloat($("sSnap").value);
-  W.bpm = num("sBpm", 40, 240, 120); W.offset = num("sOff", 0, 600, 0);
+  W.move = parseInt($("sMove").value) || 4; W.bpm = num("sBpm", 40, 240, 120); W.offset = num("sOff", 0, 600, 0);
   commit(); renderAll();
 }));
 let taps = [];
@@ -862,7 +875,7 @@ function renderPeople(){
     <span class="dot" style="background:${p.color}"></span>
     <input type="text" class="w" value="${esc(p.name)}" maxlength="12" data-pn aria-label="名前">
     <button class="btn sm" data-pc>色</button><button class="btn sm" data-pd>外す</button></div>
-    <div class="row" data-colors="${p.id}" hidden>${COLORS.map(c => `<button class="sw${c===p.color?" on":""}" style="background:${c}" data-c="${c}" aria-label="色"></button>`).join("")}</div>`).join("") || '<p class="note">まだいません</p>';
+    <div class="row" data-colors="${p.id}" hidden style="flex-wrap:wrap">${palette(W.dancers.length).map(c => `<button class="sw${c===p.color?" on":""}" style="background:${c}" data-c="${c}" aria-label="色"></button>`).join("")}</div>`).join("") || '<p class="note">まだいません</p>';
 }
 $("openPeople").onclick = () => { snapshot(); renderPeople(); $("dPeople").showModal(); };
 $("people").addEventListener("input", e => { if (!e.target.matches("[data-pn]")) return; const p = W.dancers.find(p => p.id === e.target.closest("[data-p]").dataset.p); p.name = e.target.value.trim() || "?"; commit(); renderStage(); });
@@ -876,7 +889,7 @@ $("people").addEventListener("click", e => {
 });
 $("pAdd").onclick = () => {
   const names = $("pNew").value.split(/[\n,、，]+/).map(s => s.trim()).filter(Boolean); if (!names.length) return;
-  names.forEach((n, k) => { const p = {id:uid(), name:n.slice(0, 12), color:COLORS[0]}; W.dancers.push(p);
+  names.forEach((n, k) => { const used = W.dancers.map(x => x.color), pal = palette(W.dancers.length + 1); const p = {id:uid(), name:n.slice(0, 12), color: pal.find(c => !used.includes(c)) || pal[0]}; W.dancers.push(p);
     const i = W.dancers.length - 1, x = ((i % 7) - 3) * 1, y = 0.6 + Math.floor(i / 7) * 0.8;
     W.forms.forEach(f => f.pos[p.id] = [Math.max(-W.stage.w/2, Math.min(W.stage.w/2, x)), Math.min(W.stage.d, y)]); });
   $("pNew").value = ""; commit(); renderPeople(); renderStage();
@@ -924,18 +937,22 @@ async function addWork(w){
   index[w.id] = summary(w); return w.id;
 }
 const needLogin = () => { if (user) return false; toast("作るには、先にログインしてください"); return true; };
-let setup = [];   // [{name, color}]
+let setup = [], uOpen = -1;   // [{name, color}]、色を選んでいる人
 function renderSetup(){
   $("uNv").textContent = `${setup.length}人`; $("uNm").disabled = setup.length <= 1; $("uNp").disabled = setup.length >= 60;
-  $("uPeople").innerHTML = setup.map((p, i) => `<div class="row"><button class="sw on" style="background:${p.color}" data-uc="${i}" aria-label="色を変える"></button><input type="text" class="w" value="${esc(p.name)}" maxlength="12" data-un="${i}" aria-label="名前"></div>`).join("");
+  const pal = palette(setup.length);
+  $("uPeople").innerHTML = setup.map((p, i) => `<div class="row"><button class="sw on" style="background:${p.color}" data-uc="${i}" aria-label="色を選ぶ"></button><input type="text" class="w" value="${esc(p.name)}" maxlength="12" data-un="${i}" aria-label="名前"></div>`
+    + (uOpen === i ? `<div class="row" style="flex-wrap:wrap">${pal.map(c => `<button class="sw${c === p.color ? " on" : ""}" style="background:${c}" data-upc="${i}" data-col="${c}" aria-label="この色にする"></button>`).join("")}</div>` : "")).join("");
 }
 $("newWork").onclick = () => { if (needLogin()) return;
-  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: COLORS[0] })); $("uName").value = ""; $("uW").value = 10; $("uD").value = 6;
+  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: palette(5)[i] })); $("uName").value = ""; $("uW").value = 10; $("uD").value = 6;
   renderSetup(); $("dSetup").showModal(); };
 $("uNm").onclick = () => { if (setup.length > 1) { setup.pop(); renderSetup(); } };
-$("uNp").onclick = () => { if (setup.length < 60) { setup.push({ name: String(setup.length + 1), color: COLORS[0] }); renderSetup(); } };
+$("uNp").onclick = () => { if (setup.length < 60) { const used = setup.map(x => x.color), pal = palette(setup.length + 1); setup.push({ name: String(setup.length + 1), color: pal.find(c => !used.includes(c)) || pal[0] }); renderSetup(); } };
 $("uPeople").addEventListener("input", e => { if (e.target.dataset.un) setup[+e.target.dataset.un].name = e.target.value; });
-$("uPeople").addEventListener("click", e => { const b = e.target.closest("[data-uc]"); if (!b) return; const p = setup[+b.dataset.uc]; p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; b.style.background = p.color; });
+$("uPeople").addEventListener("click", e => {
+  const c = e.target.closest("[data-upc]"); if (c) { setup[+c.dataset.upc].color = c.dataset.col; uOpen = -1; renderSetup(); return; }
+  const b = e.target.closest("[data-uc]"); if (!b) return; uOpen = uOpen === +b.dataset.uc ? -1 : +b.dataset.uc; renderSetup(); });
 $("uGo").onclick = async () => {
   const w = newWork(); w.name = $("uName").value.trim() || "新しい作品";
   w.stage.w = Math.max(2, Math.min(40, parseFloat($("uW").value) || 10)); w.stage.d = Math.max(2, Math.min(30, parseFloat($("uD").value) || 6));
