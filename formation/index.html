@@ -98,6 +98,15 @@ h3{font-size:.85rem;margin:24px 0 0;color:var(--muted);font-weight:600}
 .sw.on{border-color:var(--ink)}
 .dot{width:24px;height:24px;border-radius:50%;flex:none}
 textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--field)}
+.sec{font-size:.8rem;color:var(--muted);font-weight:600;padding:16px 16px 0;margin:0}
+.who{font-size:.8rem;color:var(--muted);white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:.7rem;border:1px solid var(--line2);border-radius:8px;padding:0 8px;color:var(--muted);white-space:nowrap}
+.pick{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
+.pick button{border:1px solid var(--line2);background:none;border-radius:8px;padding:8px 16px;font-size:.9rem}
+.pick button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:16px 0}
+.prog i{display:block;height:100%;background:var(--accent);width:0}
+.ro .edonly,.ro .blk .h{display:none!important}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:8px 16px;border-radius:8px;font-size:.85rem;z-index:20;pointer-events:none}
 </style>
 </head>
@@ -105,12 +114,19 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
 
 <!-- 一覧 -->
 <section class="view" id="vList">
-  <header><h1>フォーメーション</h1></header>
-  <ul class="list" id="works"></ul>
-  <p class="empty" id="noWorks" hidden>まだありません。「新しく作る」から始めます。データはこのスマホの中だけに保存されます。</p>
+  <header><h1>フォーメーション</h1><span class="who" id="who"></span><button class="btn sm" id="login">ログイン</button></header>
+  <div style="overflow:auto;flex:1;min-height:0">
+    <p class="empty" id="loading">読み込んでいます…</p>
+    <h2 class="sec" id="secMine" hidden>自分の作品</h2>
+    <ul class="list" id="worksMine"></ul>
+    <h2 class="sec" id="secAll" hidden>みんなの作品</h2>
+    <ul class="list" id="worksAll"></ul>
+    <p class="empty" id="noWorks" hidden>まだありません。</p>
+  </div>
   <div class="foot">
     <button class="btn pri" id="newWork"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新しく作る</button>
     <button class="btn" id="importBtn">ファイルから読み込む</button>
+    <button class="btn" id="moveLocal" hidden>このスマホの作品を移す</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </div>
 </section>
@@ -120,9 +136,11 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <header>
     <button class="ib" id="back" aria-label="一覧に戻る"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <h1 id="title"></h1>
-    <button class="ib" id="undo" aria-label="元に戻す"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-    <button class="ib" id="openPeople" aria-label="メンバー"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6.5 6.5 0 013.5 6"/></svg></button>
-    <button class="ib" id="openSettings" aria-label="設定"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    <span class="badge" id="roBadge" hidden>見るだけ</span>
+    <button class="ib" id="openView" aria-label="自分を選ぶ・動画・コピー"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0111 0"/></svg></button>
+    <button class="ib edonly" id="undo" aria-label="元に戻す"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button class="ib edonly" id="openPeople" aria-label="メンバー"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6.5 6.5 0 013.5 6"/></svg></button>
+    <button class="ib edonly" id="openSettings" aria-label="設定"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
   </header>
 
   <div class="stagewrap">
@@ -134,8 +152,8 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <button class="play" id="play" aria-label="再生"></button>
     <p class="now" id="now"></p>
     <button class="ib" id="tPath" aria-label="移動の線を表示"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 17c6-1 4-9 10-10" stroke-dasharray="2 3"/></svg></button>
-    <button class="ib" id="tMark" aria-label="バミリを置く"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <button class="ib" id="pickAudio" aria-label="曲を選ぶ"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button class="ib edonly" id="tMark" aria-label="バミリを置く"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="ib edonly" id="pickAudio" aria-label="曲を選ぶ"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
     <input type="file" id="audioFile" accept="audio/*" hidden>
   </div>
 
@@ -148,7 +166,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     </div>
   </div>
 
-  <div class="ops">
+  <div class="ops edonly">
     <button class="btn sm" id="addForm"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>追加</button>
     <button class="btn sm" id="dupForm">複製</button>
     <button class="btn sm" id="noteForm">メモ</button>
@@ -176,9 +194,10 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <div class="row"><label for="sOff">1カウント目の位置（秒）</label><input type="number" id="sOff" min="0" step="0.01"></div>
     <div class="row"><label>いまの再生位置を1カウント目にする</label><button class="btn sm" id="setOff">合わせる</button></div>
     <p class="note" id="audioNote"></p>
+    <div class="row"><label>曲を外す</label><button class="btn sm" id="audioDel">外す</button></div>
     <h3>データ</h3>
-    <div class="row"><label>ファイルに保存（ほかのスマホに移すとき）</label><button class="btn sm" id="export">保存</button></div>
-    <div class="row"><label>このフォーメーションを消す</label><button class="btn sm" id="delWork">消す</button></div>
+    <div class="row"><label>ファイルに保存（控えとして）</label><button class="btn sm" id="export">保存</button></div>
+    <div class="row"><label>この作品を消す</label><button class="btn sm" id="delWork">消す</button></div>
   </div>
 </dialog>
 
@@ -202,32 +221,95 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   </div>
 </dialog>
 
+<!-- 見る人・動画・コピー -->
+<dialog id="dView">
+  <div class="sh"><h2>見る・書き出す</h2><button class="ib" data-close aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sb">
+    <h3>自分を選ぶ</h3>
+    <p class="note">選んだ人だけ白く、ほかの人はグレーで表示します。動画にもそのまま出ます。</p>
+    <div class="pick" id="mePick"></div>
+    <h3>動画</h3>
+    <div class="row"><label>最初のフォーメーションから最後まで、曲つきで動画にします（再生と同じ時間がかかります）</label><button class="btn sm" id="video">書き出す</button></div>
+    <h3>共有</h3>
+    <div class="row"><label>この作品のリンクをコピー（ログインなしで見られます）</label><button class="btn sm" id="copyLink">コピー</button></div>
+    <div class="row"><label>コピーして自分の作品にする（引き継ぎ用）</label><button class="btn sm" id="copyWork">コピー</button></div>
+    <p class="note" id="ownerNote"></p>
+  </div>
+</dialog>
+
+<!-- 動画の書き出し中 -->
+<dialog id="dRec">
+  <div class="sh"><h2 id="recTitle">動画を書き出しています</h2></div>
+  <div class="sb">
+    <p class="note" id="recNote">画面を閉じたり、ほかのアプリに切り替えたりしないでください。</p>
+    <div class="prog"><i id="recBar"></i></div>
+    <canvas id="recCanvas" width="1280" height="720" style="width:100%;border-radius:8px;background:#000"></canvas>
+    <div class="foot" style="padding:16px 0 0;border:0">
+      <button class="btn" id="recCancel">やめる</button>
+      <button class="btn pri" id="recSave" hidden>保存</button>
+      <button class="btn" id="recShare" hidden>共有</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 "use strict";
 /* ================= データ ================= */
-const KEY = "formation.works.v1";
+const KEY = "formation.works.v1";   // 以前の、スマホの中だけの保存
+const OFFICIAL = "kut.dance.office@gmail.com";   // 運営（どの作品も直せる・消せる）
+const firebaseConfig = {
+  apiKey: "AIzaSyBTjI9XqoIGPlX_WsybODbRFZyW1_8rtYI",
+  authDomain: "dkuts-reservation.firebaseapp.com",
+  databaseURL: "https://dkuts-reservation-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "dkuts-reservation",
+  appId: "1:636575367300:web:d695ecc733148bc29342d1"
+};
+const AUDIO_MAX = 10 * 1024 * 1024;   // 曲は10MBまで
+const CHUNK = 768 * 1024;             // 曲を分けて保存する大きさ（base64で約1MB）
 const COLORS = ["#8A8A8A","#C0504D","#D98C3F","#C9B03A","#5E9E5A","#4A86B8","#7B68B0","#C26A9A"];
 const $ = id => document.getElementById(id);
-const uid = () => Math.random().toString(36).slice(2, 9);
+const uid = () => Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 8);
 const clone = o => JSON.parse(JSON.stringify(o));
-function loadAll(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
-function saveAll(){ try { localStorage.setItem(KEY, JSON.stringify(works)); } catch(e){ toast("保存できませんでした（容量がいっぱいかもしれません）"); } }
-let works = loadAll();
-let W = null;            // 編集中
+let fb = null, db = null, auth = null, user = null;
+let index = {};          // 一覧 {id:{name, owner, ownerName, updated, people, forms, audioId}}
+let W = null;            // 開いている作品
 let selF = null;         // 選んでいるフォーメーションのid
 let undoStack = [];
+let me = "";             // 自分として選んだ人のid（見るだけの画面・動画）
+const isAdmin = () => !!(user && user.email === OFFICIAL && user.emailVerified);
+const canEdit = () => !!(W && user && (W.owner === user.uid || isAdmin()));
+const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k, v); } catch(e){} } };
 
 function newWork(){
   const d = [["A",-2,2],["B",0,2],["C",2,2],["D",-1,3.5],["E",1,3.5]];
   const dancers = d.map(([n],i) => ({id:uid(), name:n, color:COLORS[0]}));
   const pos = {}; dancers.forEach((p,i) => pos[p.id] = [d[i][1], d[i][2]]);
-  return { id:uid(), name:"新しいフォーメーション", updated:Date.now(),
-    stage:{w:10, d:6, step:1, snap:0.5}, bpm:120, offset:0, audioName:"",
+  return { id:uid(), name:"新しい作品", updated:Date.now(), owner:user.uid, ownerName:myName(),
+    stage:{w:10, d:6, step:1, snap:0.5}, bpm:120, offset:0, audioName:"", audioId:"",
     dancers, marks:[], forms:[{id:uid(), name:"", start:0, len:8, pos, note:""}] };
 }
-function commit(){ W.updated = Date.now(); const i = works.findIndex(w => w.id === W.id); if (i < 0) works.unshift(W); else works[i] = W; saveAll(); }
+const myName = () => ((user && user.displayName) || "名前なし").trim().slice(0, 40);
+/** データベースから読んだ作品を整える（空の配列や文字は保存されないので補う） */
+function fixWork(w){
+  w.dancers = Object.values(w.dancers || {}); w.marks = Object.values(w.marks || {}); w.forms = Object.values(w.forms || {});
+  w.forms.forEach(f => { f.pos = f.pos || {}; f.name = f.name || ""; f.note = f.note || ""; });
+  w.stage = w.stage || {w:10, d:6, step:1, snap:0.5}; w.audioName = w.audioName || ""; w.audioId = w.audioId || "";
+  if (!w.forms.length) w.forms.push({id:uid(), name:"", start:0, len:8, pos:{}, note:""});
+  return w;
+}
+const summary = w => ({ name:w.name, owner:w.owner, ownerName:w.ownerName || "", updated:w.updated, people:w.dancers.length, forms:w.forms.length, audioId:w.audioId || null });
+/** 保存（少し待ってまとめて送る） */
+let saveTimer = null, dirty = false;
+function commit(){ if (!canEdit()) return; W.updated = Date.now(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
+async function flush(){
+  clearTimeout(saveTimer); if (!dirty || !W || !canEdit()) return; dirty = false;
+  const w = clone(W);
+  try { await fb.update(fb.ref(db, "formations"), { [`works/${w.id}`]: w, [`index/${w.id}`]: summary(w) }); }
+  catch(e){ console.error(e); dirty = true; toast("保存できませんでした。通信を確かめてください"); }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 function snapshot(){ undoStack.push(JSON.stringify(W)); if (undoStack.length > 60) undoStack.shift(); $("undo").disabled = false; }
-function change(fn){ snapshot(); fn(); commit(); renderAll(); }
+function change(fn){ if (!canEdit()) return; snapshot(); fn(); commit(); renderAll(); }
 
 /* ================= 拍と時間 ================= */
 const spb = () => 60 / (W.bpm || 120);
@@ -280,23 +362,67 @@ function tick(){
 }
 audio.addEventListener("ended", () => { if (playing) stop(); });
 
-$("audioFile").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (audioUrl) URL.revokeObjectURL(audioUrl);
-  audioUrl = URL.createObjectURL(f); audio.src = audioUrl;
-  change(() => { W.audioName = f.name; });
-  peaks = null; duration = 0;
+/** 曲を読み込んで再生できるようにし、波形を作る */
+const audioCache = {};   // audioId -> {url, peaks, duration, name}
+async function useAudio(blob, name){
+  if (audioUrl && !Object.values(audioCache).some(c => c.url === audioUrl)) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(blob); audio.src = audioUrl; peaks = null; duration = 0;
   try {
-    const buf = await f.arrayBuffer();
+    const buf = await blob.arrayBuffer();
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const ab = await ctx.decodeAudioData(buf); ctx.close && ctx.close();
     duration = ab.duration;
     const ch = ab.getChannelData(0), per = Math.floor(ab.sampleRate / 50);   // 1秒に50本
     peaks = new Float32Array(Math.ceil(ch.length / per));
     for (let i = 0; i < peaks.length; i++){ let m = 0; for (let j = i*per, k = Math.min(ch.length, j+per); j < k; j += 4){ const v = Math.abs(ch[j]); if (v > m) m = v; } peaks[i] = m; }
-  } catch(err){ console.warn(err); audio.addEventListener("loadedmetadata", () => { duration = audio.duration; renderTimeline(); }, {once:true}); }
-  renderTimeline(); toast("曲を読み込みました");
-  e.target.value = "";
+  } catch(err){ console.warn(err); await new Promise(r => { audio.addEventListener("loadedmetadata", () => { duration = audio.duration; r(); }, {once:true}); setTimeout(r, 3000); }); }
+}
+function clearAudio(){ audio.pause(); audio.removeAttribute("src"); audio.load && audio.load(); audioUrl = null; peaks = null; duration = 0; }
+/** 保存してある曲を読む */
+async function loadAudio(w){
+  const aid = w.audioId; if (!aid) { clearAudio(); return; }
+  if (audioCache[aid]) { const c = audioCache[aid]; audioUrl = c.url; audio.src = c.url; peaks = c.peaks; duration = c.duration; return; }
+  clearAudio(); toast("曲を読み込んでいます…");
+  try {
+    const [m, d] = await Promise.all([fb.get(fb.ref(db, `formations/audio/${aid}`)), fb.get(fb.ref(db, `formations/audioData/${aid}`))]);
+    const meta = m.val(), parts = Object.values(d.val() || {});
+    if (!meta || parts.length !== meta.n) throw new Error("曲のデータが足りません");
+    const bytes = parts.map(b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; });
+    const blob = new Blob(bytes, {type: meta.type || "audio/mpeg"});
+    if (!W || W.audioId !== aid) return;   // 読んでいる間にほかの作品を開いた
+    await useAudio(blob, meta.name);
+    audioCache[aid] = {url: audioUrl, peaks, duration};
+    renderAll(); toast("曲を読み込みました");
+  } catch(e){ console.error(e); toast("曲を読み込めませんでした"); }
+}
+/** 曲をデータベースに保存する（分けて送る） */
+async function uploadAudio(f){
+  const aid = uid(), buf = new Uint8Array(await f.arrayBuffer()), n = Math.ceil(buf.length / CHUNK);
+  await fb.set(fb.ref(db, `formations/audio/${aid}`), { name: f.name.slice(0, 80), type: f.type || "audio/mpeg", size: buf.length, n, owner: user.uid, at: Date.now() });
+  for (let i = 0; i < n; i++){
+    const part = buf.subarray(i * CHUNK, (i + 1) * CHUNK); let bin = "";
+    for (let j = 0; j < part.length; j += 8192) bin += String.fromCharCode.apply(null, part.subarray(j, j + 8192));
+    await fb.set(fb.ref(db, `formations/audioData/${aid}/${String(i).padStart(3, "0")}`), btoa(bin));
+    toast(`曲を保存しています… ${Math.round((i + 1) / n * 100)}%`);
+  }
+  return aid;
+}
+/** ほかの作品が使っていなければ曲を消す（自分が入れた曲か、運営のときだけ） */
+async function dropAudio(aid, exceptId){
+  if (!aid || Object.entries(index).some(([id, x]) => id !== exceptId && x.audioId === aid)) return;
+  try { const m = (await fb.get(fb.ref(db, `formations/audio/${aid}`))).val();
+    if (!m || (m.owner !== user.uid && !isAdmin())) return;
+    await fb.update(fb.ref(db, "formations"), { [`audioData/${aid}`]: null, [`audio/${aid}`]: null }); delete audioCache[aid];
+  } catch(e){ console.warn(e); }
+}
+$("audioFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !canEdit()) return;
+  if (f.size > AUDIO_MAX) { toast("曲は10MBまでです。短くするか、軽い形式（mp3など）にしてください"); return; }
+  await useAudio(f, f.name); renderTimeline();
+  const old = W.audioId;
+  try { const aid = await uploadAudio(f); audioCache[aid] = {url: audioUrl, peaks, duration};
+    change(() => { W.audioName = f.name; W.audioId = aid; }); await flush(); await dropAudio(old, W.id); toast("曲を保存しました"); }
+  catch(err){ console.error(err); toast("曲を保存できませんでした（この画面のあいだは使えます）"); }
 });
 $("pickAudio").onclick = () => $("audioFile").click();
 
@@ -341,19 +467,21 @@ function renderStage(){
       if (Math.hypot(a[0]-z[0], a[1]-z[1]) > 0.05) el("line", {x1:a[0], y1:-a[1], x2:z[0], y2:-z[1], stroke:"var(--ghost)", "stroke-width":0.035, "stroke-dasharray":"0.12 0.1"}, g);
     });
   }
-  W.dancers.forEach(p => { const [x, y] = st.pos[p.id];
+  const meOn = me && W.dancers.some(p => p.id === me);
+  W.dancers.slice().sort((a, b) => (a.id === me) - (b.id === me)).forEach(p => { const [x, y] = st.pos[p.id];
+    const mine = meOn && p.id === me, fill = !meOn ? p.color : mine ? "var(--accent)" : "var(--ghost)";
     const pg = el("g", {"data-id": p.id, transform:`translate(${x} ${-y})`, style: editable ? "cursor:grab" : ""}, g);
-    el("circle", {r:0.34, fill:p.color, stroke: dragId === p.id ? "var(--ink)" : "none", "stroke-width":0.05}, pg);
-    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": p.name.length > 1 ? 0.27 : 0.32, "font-weight":700, fill:"#FFFFFF"}, pg); t.textContent = p.name.slice(0, 2);
+    el("circle", {r: mine ? 0.4 : 0.34, fill, stroke: dragId === p.id ? "var(--ink)" : "none", "stroke-width":0.05}, pg);
+    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": p.name.length > 1 ? 0.27 : 0.32, "font-weight":700, fill: mine ? "var(--accent-ink)" : "#FFFFFF"}, pg); t.textContent = p.name.slice(0, 2);
     if (p.name.length > 2) { const t2 = el("text", {y:0.66, "text-anchor":"middle", "font-size":0.24, fill:"var(--ink)", stroke:"var(--stage)", "stroke-width":0.06, "paint-order":"stroke"}, pg); t2.textContent = p.name.slice(0, 8); }
   });
-  $("hint").textContent = markMode ? "押した所にバミリを置きます。もう一度押すと消えます" : playing ? "" : editable ? "人を動かして位置を決めます" : st.form ? "下のフォーメーションを選ぶと動かせます" : "移動中";
+  $("hint").textContent = !canEdit() ? "" : markMode ? "押した所にバミリを置きます。もう一度押すと消えます" : playing ? "" : editable ? "人を動かして位置を決めます" : st.form ? "下のフォーメーションを選ぶと動かせます" : "移動中";
 }
 function toStage(ev){ const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, -q.y]; }
 const snapv = v => { const s = W.stage.snap; return s ? Math.round(v / s) * s : Math.round(v * 100) / 100; };
 let dragId = null, dragMoved = false;
 svg.addEventListener("pointerdown", ev => {
-  if (playing) return;
+  if (playing || !canEdit()) return;
   if (markMode) {
     const mk = ev.target.closest("[data-mark]");
     if (mk) { change(() => W.marks.splice(+mk.dataset.mark, 1)); return; }
@@ -422,7 +550,7 @@ $("tlin").addEventListener("pointerdown", ev => {
   const r = $("tlin").getBoundingClientRect(); const b = (ev.clientX - r.left - X0) / pxb;
   if (blk) {
     const f = W.forms.find(f => f.id === blk.dataset.f);
-    if (f.id !== selF) return;   // 選ぶのは click で（指でのスクロールと区別するため）
+    if (f.id !== selF || !canEdit()) return;   // 選ぶのは click で（指でのスクロールと区別するため）
     tdrag = {f, mode: ev.target.dataset.h ? "len" : "move", b0: b, start: f.start, len: f.len, moved:false};
     blk.setPointerCapture(ev.pointerId); snapshot(); ev.preventDefault(); return;
   }
@@ -498,12 +626,13 @@ $("undo").onclick = () => { const s = undoStack.pop(); if (!s) return; W = JSON.
 
 /* ================= 設定 ================= */
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
-document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d && d.id !== "dRec") d.close(); }));
 $("openSettings").onclick = () => {
   taps = []; $("tap").textContent = "拍に合わせて押す";
   $("sName").value = W.name; $("sW").value = W.stage.w; $("sD").value = W.stage.d; $("sStep").value = W.stage.step; $("sSnap").value = W.stage.snap;
   $("sBpm").value = W.bpm; $("sOff").value = W.offset;
-  $("audioNote").textContent = audio.src ? `曲：${W.audioName}` : W.audioName ? `曲（${W.audioName}）は開くたびに選び直してください。曲がなくてもテンポで再生できます。` : "曲がなくても、テンポに合わせて再生できます。";
+  $("audioNote").textContent = W.audioName ? `曲：${W.audioName}（保存済み。右上の音符から入れ替えられます）` : "曲がなくても、テンポに合わせて再生できます。曲は10MBまで保存できます。";
+  $("audioDel").disabled = !W.audioId;
   snapshot(); $("dSet").showModal();
 };
 const num = (id, lo, hi, def) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
@@ -519,7 +648,14 @@ $("tap").onclick = () => { const t = performance.now(); taps = taps.filter(x => 
   else $("tap").textContent = `あと${4 - taps.length}回`; };
 $("setOff").onclick = () => { if (!audio.src) { toast("先に曲を選んでください"); return; } $("sOff").value = Math.round(audio.currentTime * 100) / 100; $("sOff").dispatchEvent(new Event("change")); beat = 0; renderAll(); toast("いまの位置を1カウント目にしました"); };
 $("export").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(W, null, 1)], {type:"application/json"})); a.download = `${W.name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-$("delWork").onclick = () => { if (!confirm(`「${W.name}」を消しますか？このスマホから消え、元に戻せません。`)) return; works = works.filter(w => w.id !== W.id); saveAll(); $("dSet").close(); showList(); };
+$("delWork").onclick = async () => { if (!canEdit()) return;
+  if (!confirm(`「${W.name}」を消しますか？みんなの一覧からも消え、元に戻せません。`)) return;
+  const w = W; dirty = false; clearTimeout(saveTimer);
+  try { await fb.update(fb.ref(db, "formations"), { [`works/${w.id}`]: null, [`index/${w.id}`]: null }); delete index[w.id]; await dropAudio(w.audioId, w.id);
+    $("dSet").close(); goList(); toast("消しました"); }
+  catch(e){ console.error(e); toast("消せませんでした"); } };
+$("audioDel").onclick = async () => { if (!canEdit() || !W.audioId) return; if (!confirm("この作品から曲を外しますか？")) return;
+  const old = W.audioId; change(() => { W.audioId = ""; W.audioName = ""; }); clearAudio(); await flush(); await dropAudio(old, W.id); $("dSet").close(); renderAll(); toast("曲を外しました"); };
 
 /* ================= メンバー ================= */
 function renderPeople(){
@@ -549,35 +685,214 @@ $("pAdd").onclick = () => {
 $("pNew").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $("pAdd").click(); });
 
 /* ================= 一覧 ================= */
+const ago = t => new Date(t).toLocaleDateString("ja-JP");
+const li = ([id, w]) => `<li data-w="${id}"><span class="t"><b>${esc(w.name || "名前なし")}</b><small>${w.people || 0}人・${w.forms || 0}フォーメーション・${ago(w.updated || 0)}${user && w.owner === user.uid ? "" : "・" + esc(w.ownerName || "")}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></li>`;
+let indexLoaded = false;
 function showList(){
-  if (playing) stop();
+  $("loading").hidden = indexLoaded;
+  const all = Object.entries(index).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0));
+  const mine = user ? all.filter(([, w]) => w.owner === user.uid) : [], rest = user ? all.filter(([, w]) => w.owner !== user.uid) : all;
+  $("worksMine").innerHTML = mine.map(li).join(""); $("worksAll").innerHTML = rest.map(li).join("");
+  $("secMine").hidden = !mine.length; $("secAll").hidden = !rest.length || !mine.length;
+  $("noWorks").hidden = !indexLoaded || all.length > 0;
+  $("who").textContent = user ? myName() + (isAdmin() ? "（運営）" : "") : "";
+  $("login").textContent = user ? "ログアウト" : "ログイン";
+  $("newWork").disabled = $("importBtn").disabled = !fb;
+  let local = []; try { local = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){}
+  $("moveLocal").hidden = !user || !local.length; $("moveLocal").textContent = `このスマホの作品を移す（${local.length}）`;
+}
+function goList(){
+  flush(); if (playing) stop(); W = null; clearAudio();
   $("vEdit").hidden = true; $("vList").hidden = false;
-  works.sort((a,b) => b.updated - a.updated);
-  $("works").innerHTML = works.map(w => `<li data-w="${w.id}"><span class="t"><b>${esc(w.name)}</b><small>${w.dancers.length}人・${w.forms.length}フォーメーション・${new Date(w.updated).toLocaleDateString("ja-JP")}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></li>`).join("");
-  $("noWorks").hidden = works.length > 0;
+  history.replaceState(null, "", location.pathname); showList();
 }
-function openWork(id){
-  W = works.find(w => w.id === id); undoStack = []; $("undo").disabled = true;
-  if (W.audioName !== "" && audio.src && audioUrl) { /* 同じ曲を続けて使う */ } else { audio.removeAttribute("src"); peaks = null; duration = 0; }
+async function openWork(id){
+  await flush();
+  let w; try { w = (await fb.get(fb.ref(db, `formations/works/${id}`))).val(); } catch(e){ console.error(e); }
+  if (!w) { toast("この作品は見つかりませんでした"); goList(); return; }
+  W = fixWork(w); undoStack = []; $("undo").disabled = true; dirty = false;
+  me = store.get("formation.me." + W.id); if (!W.dancers.some(p => p.id === me)) me = "";
   selF = sortedForms()[0].id; beat = sortedForms()[0].start; markMode = false; $("tMark").classList.remove("on");
-  $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0; renderAll();
-  if (W.audioName && !audio.src) toast(`曲（${W.audioName}）は右上の音符から選び直してください`);
+  $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0;
+  history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}`);
+  clearAudio(); renderAll(); loadAudio(W);
 }
-$("works").onclick = e => { const li = e.target.closest("[data-w]"); if (li) openWork(li.dataset.w); };
-$("newWork").onclick = () => { const w = newWork(); works.unshift(w); saveAll(); audio.removeAttribute("src"); if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = null; openWork(w.id); };
-$("back").onclick = () => { audio.removeAttribute("src"); if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = null; showList(); };
-$("importBtn").onclick = () => $("importFile").click();
-$("importFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
-  try { const w = JSON.parse(await f.text()); if (!w.forms || !w.dancers || !w.stage) throw 0; w.id = uid(); w.updated = Date.now(); works.unshift(w); saveAll(); showList(); toast("読み込みました"); }
-  catch(err){ toast("このファイルは読み込めませんでした"); } e.target.value = ""; };
+const openLi = e => { const l = e.target.closest("[data-w]"); if (l) openWork(l.dataset.w); };
+$("worksMine").onclick = openLi; $("worksAll").onclick = openLi;
+async function addWork(w){
+  w.owner = user.uid; w.ownerName = myName(); w.updated = Date.now();
+  await fb.update(fb.ref(db, "formations"), { [`works/${w.id}`]: clone(w), [`index/${w.id}`]: summary(w) });
+  index[w.id] = summary(w); return w.id;
+}
+const needLogin = () => { if (user) return false; toast("作るには、先にログインしてください"); return true; };
+$("newWork").onclick = async () => { if (needLogin()) return;
+  try { openWork(await addWork(newWork())); } catch(e){ console.error(e); toast("作れませんでした。通信を確かめてください"); } };
+$("importBtn").onclick = () => { if (!needLogin()) $("importFile").click(); };
+$("importFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const w = fixWork(JSON.parse(await f.text())); if (!w.dancers.length && !w.forms.length) throw 0; w.id = uid(); w.audioId = ""; await addWork(w); showList(); toast("読み込みました"); }
+  catch(err){ console.error(err); toast("このファイルは読み込めませんでした"); } };
+$("moveLocal").onclick = async () => { if (needLogin()) return;
+  let local = []; try { local = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){}
+  if (!confirm(`このスマホに保存してある ${local.length} 件の作品を、自分の作品として保存し直します。曲は選び直してください。`)) return;
+  try { for (const x of local) { const w = fixWork(clone(x)); w.id = uid(); w.audioId = ""; await addWork(w); }
+    store.set(KEY + ".moved", localStorage.getItem(KEY)); localStorage.removeItem(KEY); showList(); toast("移しました"); }
+  catch(e){ console.error(e); toast("移せませんでした"); } };
+$("login").onclick = async () => {
+  if (!fb) return;
+  if (user) { if (confirm("ログアウトしますか？")) await fb.signOut(auth); return; }
+  try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); }
+  catch(e){
+    if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) await fb.signInWithRedirect(auth, new fb.GoogleAuthProvider());
+    else if (!(e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request"))) toast("ログインできませんでした（" + (e && e.code || e) + "）");
+  }
+};
+
+/* ================= 見る人・共有 ================= */
+function renderView(){
+  $("mePick").innerHTML = `<button data-me=""${me ? "" : ' class="on"'}>選ばない</button>` + W.dancers.map(p => `<button data-me="${p.id}"${p.id === me ? ' class="on"' : ""}>${esc(p.name)}</button>`).join("");
+  $("copyWork").disabled = !user;
+  $("ownerNote").textContent = canEdit() ? (user && W.owner === user.uid ? "自分の作品です。" : "運営として直せます。") : `作った人：${W.ownerName || "不明"}。直せるのは作った人と運営だけです。` + (user ? "" : "コピーするにはログインしてください。");
+}
+$("openView").onclick = () => { renderView(); $("dView").showModal(); };
+$("mePick").onclick = e => { const b = e.target.closest("[data-me]"); if (!b) return; me = b.dataset.me; store.set("formation.me." + W.id, me); renderView(); renderStage(); };
+$("copyLink").onclick = async () => { const url = location.origin + location.pathname + "?w=" + encodeURIComponent(W.id);
+  try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました"); } catch(e){ prompt("このリンクをコピーしてください", url); } };
+$("copyWork").onclick = async () => { if (needLogin()) return;
+  if (!confirm(`「${W.name}」をコピーして、自分の作品を作りますか？曲もそのまま使えます。`)) return;
+  const w = clone(W); w.id = uid(); w.name = (W.name + "（コピー）").slice(0, 40);
+  try { await addWork(w); $("dView").close(); await openWork(w.id); toast("コピーしました。自分の作品として直せます"); }
+  catch(e){ console.error(e); toast("コピーできませんでした"); } };
+
+
+/* ================= 動画の書き出し ================= */
+// 動画はいつもダークの色で描く
+const VC = { bg:"#000000", stage:"#0B0B0B", grid:"#1E1E1E", grid2:"#333333", line:"#3A3A3A", muted:"#8F8F8F", ink:"#CCCCCC", accent:"#F2F2F2", accentInk:"#000000", ghost:"#4A4A4A" };
+function drawFrame(cx, b){
+  const Wd = cx.canvas.width, Ht = cx.canvas.height, TOP = 96;
+  const {w, d, step} = W.stage;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = VC.bg; cx.fillRect(0, 0, Wd, Ht);
+  // 上の文字（カウントとフォーメーション）
+  const st = positionsAt(b), fs = sortedForms();
+  cx.fillStyle = VC.ink; cx.textBaseline = "middle"; cx.textAlign = "left";
+  cx.font = `600 40px "Hiragino Sans","Noto Sans JP",sans-serif`; cx.fillText(countLabel(b), 48, 52);
+  cx.font = `28px "Hiragino Sans","Noto Sans JP",sans-serif`; cx.fillStyle = VC.muted;
+  const f = st.form; let label = f ? `フォーメーション ${fs.indexOf(f)+1}${f.name ? "　" + f.name : ""}` : `移動中 ${fs.indexOf(st.from)+1} → ${fs.indexOf(st.to)+1}`;
+  cx.fillText(label, 220, 52);
+  cx.textAlign = "right"; cx.fillText(W.name, Wd - 48, 52);
+  // ステージ
+  const vw = w + PAD*2, vh = d + PAD*1.6, sc = Math.min((Wd - 64) / vw, (Ht - TOP - 24) / vh);
+  const ox = Wd/2 - (0) * sc, oy = TOP + (Ht - TOP - 24 - vh*sc)/2 + (d + PAD*0.6) * sc;
+  cx.setTransform(sc, 0, 0, sc, ox, oy);   // ここからはm単位（y は上がマイナス）
+  // 文字は小さい px だとつぶれるブラウザがあるので、画面の座標で書く
+  const txt = (str, x, y, size, align, color, weight, outline) => { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.font = `${weight || 400} ${size * sc}px "Hiragino Sans","Noto Sans JP",sans-serif`; cx.textAlign = align; cx.textBaseline = "middle";
+    if (outline) { cx.lineWidth = 0.06 * sc; cx.strokeStyle = outline; cx.lineJoin = "round"; cx.strokeText(str, ox + x*sc, oy + y*sc); }
+    cx.fillStyle = color; cx.fillText(str, ox + x*sc, oy + y*sc); cx.restore(); };
+  cx.fillStyle = VC.stage; cx.fillRect(-w/2, -d, w, d); cx.strokeStyle = VC.line; cx.lineWidth = 0.03; cx.strokeRect(-w/2, -d, w, d);
+  const every = Math.max(1, Math.ceil(0.8 / step));
+  for (let x = 0, k = 0; x <= w/2 + 1e-6; x += step, k++) [x, -x].forEach((xx, i) => { if (i && x === 0) return;
+    cx.strokeStyle = x === 0 ? VC.grid2 : VC.grid; cx.lineWidth = x === 0 ? 0.035 : 0.02; cx.beginPath(); cx.moveTo(xx, -d); cx.lineTo(xx, 0); cx.stroke();
+    if (k % every === 0) txt(String(k), xx, 0.32, 0.3, "center", VC.muted);
+  });
+  for (let y = step; y < d - 1e-6; y += step) { cx.strokeStyle = VC.grid; cx.lineWidth = 0.02; cx.beginPath(); cx.moveTo(-w/2, -y); cx.lineTo(w/2, -y); cx.stroke(); }
+  txt("下手", -w/2, 0.75, 0.28, "left", VC.muted); txt("上手", w/2, 0.75, 0.28, "right", VC.muted); txt("客席", 0, 0.75, 0.28, "center", VC.muted);
+  cx.strokeStyle = VC.ink; cx.lineWidth = 0.05; cx.lineCap = "round";
+  W.marks.forEach(m => { const s2 = 0.16; cx.beginPath(); cx.moveTo(m.x-s2, -m.y-s2); cx.lineTo(m.x+s2, -m.y+s2); cx.moveTo(m.x+s2, -m.y-s2); cx.lineTo(m.x-s2, -m.y+s2); cx.stroke(); });
+  const meOn = me && W.dancers.some(p => p.id === me);
+  W.dancers.slice().sort((a, c) => (a.id === me) - (c.id === me)).forEach(p => { const [x, y] = st.pos[p.id];
+    const mine = meOn && p.id === me;
+    cx.fillStyle = !meOn ? p.color : mine ? VC.accent : VC.ghost;
+    cx.beginPath(); cx.arc(x, -y, mine ? 0.4 : 0.34, 0, Math.PI * 2); cx.fill();
+    txt(p.name.slice(0, 2), x, -y + 0.01, p.name.length > 1 ? 0.27 : 0.32, "center", mine ? VC.accentInk : "#FFFFFF", 700);
+    if (p.name.length > 2) txt(p.name.slice(0, 8), x, -y + 0.58, 0.24, "center", VC.ink, 400, VC.stage);
+  });
+}
+let rec = null;   // 書き出し中の状態
+function pickMime(){
+  const list = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+}
+$("video").onclick = async () => {
+  const cv = $("recCanvas");
+  if (!window.MediaRecorder || !cv.captureStream) { toast("このブラウザでは動画を書き出せません。Chrome か Safari で開いてください"); return; }
+  if (W.audioId && !audio.src) { toast("曲を読み込んでいるところです。少し待ってからもう一度押してください"); return; }
+  if (playing) stop();
+  const fs = sortedForms(), b0 = fs[0].start - 4, b1 = lastBeat() + 4;
+  let t0 = Math.max(0, beatToSec(b0)), t1 = beatToSec(b1); if (audio.src && duration) t1 = Math.min(t1, duration);
+  const cx = cv.getContext("2d"), mime = pickMime();
+  const stream = cv.captureStream(30); let actx = null, el2 = null;
+  if (audio.src) {
+    el2 = new Audio(audio.src); el2.preload = "auto";
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = actx.createMediaElementSource(el2), dest = actx.createMediaStreamDestination(); src.connect(dest);
+    dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    await new Promise(r => { if (el2.readyState >= 1) r(); else el2.addEventListener("loadedmetadata", r, {once:true}); setTimeout(r, 3000); });
+    el2.currentTime = t0;
+  }
+  const chunks = [], mr = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 4e6} : undefined);
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec = { mr, chunks, actx, el2, cancelled:false, blob:null, ext: (mr.mimeType || mime).includes("mp4") ? "mp4" : "webm" };
+  $("recTitle").textContent = "動画を書き出しています"; $("recNote").textContent = "再生と同じ時間がかかります。画面を閉じたり、ほかのアプリに切り替えたりしないでください。";
+  $("recSave").hidden = $("recShare").hidden = true; $("recCancel").textContent = "やめる"; $("recBar").style.width = "0";
+  $("dView").close(); $("dRec").showModal();
+  drawFrame(cx, b0);
+  mr.onstop = () => {
+    if (actx) actx.close(); if (el2) el2.pause();
+    if (rec.cancelled) return;
+    rec.blob = new Blob(chunks, {type: mr.mimeType || mime || "video/webm"});
+    $("recTitle").textContent = "できました"; $("recNote").textContent = `${Math.round(rec.blob.size / 1024 / 1024 * 10) / 10}MB。保存するか、共有から写真やLINEに送れます。`;
+    $("recSave").hidden = false; $("recShare").hidden = !(navigator.canShare && navigator.canShare({files:[new File([rec.blob], "a." + rec.ext, {type: rec.blob.type})]}));
+    $("recCancel").textContent = "閉じる";
+  };
+  mr.start(1000);
+  const startAt = performance.now();
+  if (el2) { if (actx.state === "suspended") await actx.resume(); el2.play().catch(e => console.warn(e)); }
+  const frame = () => {
+    if (!rec || rec.cancelled || mr.state !== "recording") return;
+    const t = el2 ? el2.currentTime : t0 + (performance.now() - startAt) / 1000;
+    drawFrame(cx, secToBeat(t));
+    $("recBar").style.width = Math.min(100, (t - t0) / (t1 - t0) * 100) + "%";
+    if (t >= t1 || (el2 && el2.ended)) { mr.stop(); return; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+};
+$("recCancel").onclick = () => { if (rec && rec.mr.state === "recording") { rec.cancelled = true; rec.mr.stop(); } rec = null; $("dRec").close(); };
+$("dRec").addEventListener("cancel", e => { if (rec && rec.mr.state === "recording") e.preventDefault(); });
+const recName = () => `${W.name}${me ? "_" + (W.dancers.find(p => p.id === me) || {}).name : ""}.${rec.ext}`;
+$("recSave").onclick = () => { if (!rec || !rec.blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(rec.blob); a.download = recName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+$("recShare").onclick = async () => { if (!rec || !rec.blob) return; try { await navigator.share({ files:[new File([rec.blob], recName(), {type: rec.blob.type})], title: W.name }); } catch(e){ if (e.name !== "AbortError") toast("共有できませんでした"); } };
 
 /* ================= 共通 ================= */
-function renderAll(){ $("title").textContent = W.name; renderStage(); renderTimeline(); renderNow(); renderPlay(); }
+function renderAll(){
+  const ro = !canEdit(); $("vEdit").classList.toggle("ro", ro); $("roBadge").hidden = !ro;
+  if (ro) { markMode = false; $("tMark").classList.remove("on"); }
+  $("title").textContent = W.name; renderStage(); renderTimeline(); renderNow(); renderPlay(); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 let tt; function toast(m){ let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (W && !$("vEdit").hidden) renderAll(); });
 window.addEventListener("resize", () => { if (W && !$("vEdit").hidden) renderStage(); });
+$("back").onclick = goList;
+
+/* ================= 起動 ================= */
 showList();
+(async () => {
+  try {
+    const V = "10.12.2";
+    const app = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const dbm = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    const am = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+    fb = { ...dbm, ...am };
+    const a = app.initializeApp(firebaseConfig);
+    db = dbm.getDatabase(a); auth = am.getAuth(a);
+    try { await am.getRedirectResult(auth); } catch(e){ console.error(e); }
+    let first = true;
+    am.onAuthStateChanged(auth, u => { user = u; if (W) renderAll(); else showList();
+      if (first) { first = false; const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); } });
+    dbm.onValue(dbm.ref(db, "formations/index"), snap => { index = snap.val() || {}; indexLoaded = true; if (!W) showList(); },
+      err => { console.error(err); indexLoaded = true; $("loading").hidden = false; $("loading").textContent = "一覧を読み込めませんでした。時間をおいて開き直してください。"; });
+  } catch(e){ console.error(e); $("loading").textContent = "読み込めませんでした。通信を確かめて開き直してください。"; }
+})();
 </script>
 </body>
 </html>
