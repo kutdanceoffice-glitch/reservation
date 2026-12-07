@@ -72,6 +72,7 @@ button{cursor:pointer}
 .brand h1{margin:0;font-size:1.25rem;letter-spacing:.02em}
 .brand h1 b{font-family:var(--num);font-size:1.6rem;font-weight:700;letter-spacing:.01em;margin-right:6px}
 .brand p{margin:0;color:var(--muted);font-size:.82rem}
+#loginHint{display:none!important}   /* 説明は出さない（ログインのボタンで分かる） */
 .user{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88rem}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 14px;font-weight:600}
 .btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary-line)}
@@ -214,7 +215,6 @@ input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:11
 <header class="top">
   <div class="brand">
     <h1><b>D-kuts</b>練習場所予約</h1>
-    <p>手前・真ん中・奥｜平日 18:00〜22:00｜クリスマスまでの土日 13:00〜22:00｜12/18までは今から、それより先は2週間前から予約できます</p>
   </div>
   <div class="user"><button class="btn small" id="jumpMine" hidden>自分の予約<span class="count" id="mineCount">0</span></button><span class="user" id="user"></span></div>
 </header>
@@ -250,7 +250,6 @@ input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:11
 
 <section class="panel" id="adminPanel" hidden>
   <h3>公式アカウントのメニュー</h3>
-  <p class="note">どの予約も、表で押すと取り消し・変更できます。1枠ずつ使用不可にするときは、表で選んで「予約する」から種類を「使用不可」にします。</p>
   <details>
     <summary>予約の記録</summary>
     <ul class="list log" id="logList"><li class="muted">読み込み中…</li></ul>
@@ -264,7 +263,6 @@ input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:11
     <form id="dayBlockForm" style="margin-top:10px">
       <label>日付<input type="date" id="blockDate"></label>
       <label>理由（表に出ます）<input id="blockReason" maxlength="40" placeholder="例：体育館点検"></label>
-      <p class="note">空いている枠だけを使用不可にします。すでに入っている予約はそのまま残ります。</p>
       <div class="actions">
         <button type="button" class="btn" id="dayUnblock">その日の使用不可を全部外す</button>
         <button class="btn primary" type="submit">使用不可にする</button>
@@ -281,21 +279,12 @@ input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:11
   <details>
     <summary>クルーの固定枠を入れる</summary>
     <form id="crewForm" style="margin-top:10px">
-      <p class="note">鏡前使用スケジュール（毎週同じ）を、期間内の平日に入れます。すでに予約がある枠は飛ばします。</p>
       <label>この日から<input type="date" id="crewFrom" value="2026-11-09"></label>
       <label>この日まで<input type="date" id="crewTo" value="2026-12-18"></label>
       <div class="actions"><button class="btn primary" type="submit">固定枠を入れる</button></div>
       <p class="note" id="crewMsg"></p>
     </form>
   </details>
-</section>
-
-<section class="panel">
-  <h3>使い方</h3>
-  <p class="note">
-    空いている枠（点線）をタップして選び、下に出る「予約する」を押します。同じ場所の続きの時間は、最初と最後の枠をタップすると間もまとめて選べます。<br>
-    予約者名にはGoogleアカウントの名前が入ります。取り消せるのは、予約した本人と公式アカウントだけです。クルーの固定枠は公式アカウントが管理します。
-  </p>
 </section>
 
 <div class="footer">D-kuts 共有予約表</div>
