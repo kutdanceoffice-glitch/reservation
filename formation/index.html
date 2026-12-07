@@ -106,6 +106,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
 .pick button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:16px 0}
 .prog i{display:block;height:100%;background:var(--accent);width:0}
+.embed #vList header h1{visibility:hidden}
 .ro .edonly,.ro .blk .h{display:none!important}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:8px 16px;border-radius:8px;font-size:.85rem;z-index:20;pointer-events:none}
 </style>
@@ -276,6 +277,9 @@ let W = null;            // 開いている作品
 let selF = null;         // 選んでいるフォーメーションのid
 let undoStack = [];
 let me = "";             // 自分として選んだ人のid（見るだけの画面・動画）
+// Hub の中に表示されているとき（?embed=1）。ログインは Hub のログイン（同じ Google ログイン）を使う
+const EMBED = /[?&]embed=1/.test(location.search) && window.parent !== window;
+if (EMBED) document.documentElement.classList.add("embed");
 const isAdmin = () => !!(user && user.email === OFFICIAL && user.emailVerified);
 const canEdit = () => !!(W && user && (W.owner === user.uid || isAdmin()));
 const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k, v); } catch(e){} } };
@@ -704,7 +708,7 @@ function showList(){
 function goList(){
   flush(); if (playing) stop(); W = null; clearAudio();
   $("vEdit").hidden = true; $("vList").hidden = false;
-  history.replaceState(null, "", location.pathname); showList();
+  history.replaceState(null, "", location.pathname + (EMBED ? "?embed=1" : "")); showList();
 }
 async function openWork(id){
   await flush();
@@ -714,7 +718,7 @@ async function openWork(id){
   me = store.get("formation.me." + W.id); if (!W.dancers.some(p => p.id === me)) me = "";
   selF = sortedForms()[0].id; beat = sortedForms()[0].start; markMode = false; $("tMark").classList.remove("on");
   $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0;
-  history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}`);
+  history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}${EMBED ? "&embed=1" : ""}`);
   clearAudio(); renderAll(); loadAudio(W);
 }
 const openLi = e => { const l = e.target.closest("[data-w]"); if (l) openWork(l.dataset.w); };
@@ -739,7 +743,8 @@ $("moveLocal").onclick = async () => { if (needLogin()) return;
   catch(e){ console.error(e); toast("移せませんでした"); } };
 $("login").onclick = async () => {
   if (!fb) return;
-  if (user) { if (confirm("ログアウトしますか？")) await fb.signOut(auth); return; }
+  if (user) { if (EMBED) { toast("ログアウトは Hub の右上からできます"); return; } if (confirm("ログアウトしますか？")) await fb.signOut(auth); return; }
+  if (EMBED) { try { if (window.parent.appLogin) { window.parent.appLogin(); return; } } catch(e){} }
   try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); }
   catch(e){
     if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) await fb.signInWithRedirect(auth, new fb.GoogleAuthProvider());
