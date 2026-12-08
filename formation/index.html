@@ -73,7 +73,8 @@ header h1{font-size:1.1rem;margin:0;flex:1;min-width:0;white-space:nowrap;overfl
 .blk .h:after{content:"";width:2px;height:16px;border-radius:1px;background:currentColor;opacity:.5}
 .clip{position:absolute;top:24px;height:48px;border:1px solid var(--line2);border-radius:8px;touch-action:none}
 .clip span{position:absolute;left:8px;top:2px;font-size:.7rem;color:var(--muted);white-space:nowrap;pointer-events:none}
-.clip.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.clip.sel{border:2px solid var(--accent)}
+.clip.sel span{color:var(--ink)}
 .clip.wait{border-style:dashed}
 .clip .ch{position:absolute;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center}
 .clip .ch.l{left:-1px}.clip .ch.r{right:-1px}
@@ -121,7 +122,8 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
 .card svg{display:block;width:100%;height:auto;border-radius:4px;background:var(--stage);pointer-events:none}
 .card b{display:block;font-size:.75rem;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card small{display:block;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card.sel{border:2px solid var(--accent);padding:3px;background:var(--accent);color:var(--accent-ink)}
+.card.sel small{color:var(--accent-ink);opacity:.75}
 .card.now{background:var(--field)}
 .card.add{display:flex;align-items:center;justify-content:center;color:var(--muted);min-height:96px}
 .selbar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -199,7 +201,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
       </div>
     </div>
     <div class="tlbar" style="justify-content:space-between"><span class="pick edonly" id="clipOps" hidden style="padding:0"><button class="btn sm" id="cCut">カット</button><button class="btn sm" id="cDel">外す</button></span>
-      <span class="step">拡大<button id="zM" aria-label="縮小">−</button><button id="zP" aria-label="拡大">＋</button></span></div>
+</div>
   </div>
 
   <div class="cards" id="cards"></div>
@@ -568,7 +570,7 @@ function renderStage(){
   W.dancers.slice().sort((a, b) => (a.id === me) - (b.id === me)).forEach(p => { const [x, y] = st.pos[p.id];
     const mine = meOn && p.id === me, fill = !meOn ? p.color : mine ? "var(--accent)" : "var(--ghost)";
     const pg = el("g", {"data-id": p.id, transform:`translate(${x} ${-y})`, style: editable ? "cursor:grab" : ""}, g);
-    if (editable && picked.has(p.id)) el("circle", {r:0.48, fill:"none", stroke:"var(--ink)", "stroke-width":0.04, "stroke-dasharray":"0.1 0.07"}, pg);
+    if (editable && picked.has(p.id)) el("circle", {r:0.5, fill:"none", stroke:"var(--accent)", "stroke-width":0.08}, pg);
     el("circle", {r: mine ? 0.4 : 0.34, fill, stroke: dragId === p.id ? "var(--ink)" : "none", "stroke-width":0.05}, pg);
     const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": p.name.length > 1 ? 0.27 : 0.32, "font-weight":700, fill: mine ? "var(--accent-ink)" : "#FFFFFF"}, pg); t.textContent = p.name.slice(0, 2);
     if (p.name.length > 2) { const t2 = el("text", {y:0.66, "text-anchor":"middle", "font-size":0.24, fill:"var(--ink)", stroke:"var(--stage)", "stroke-width":0.06, "paint-order":"stroke"}, pg); t2.textContent = p.name.slice(0, 8); }
@@ -770,8 +772,20 @@ $("delForm").onclick = () => { const f = W.forms.find(f => f.id === selF); if (!
 const nudge = (k, d) => { const f = W.forms.find(f => f.id === selF); if (!f) return; change(() => { f[k] += d; }); if (k === "start") setBeat(f.start); renderAll(); };
 $("stM").onclick = () => nudge("start", -1); $("stP").onclick = () => nudge("start", 1);
 $("lnM").onclick = () => nudge("len", -1); $("lnP").onclick = () => nudge("len", 1);
-$("zM").onclick = () => { pxb = Math.max(4, pxb / 1.5); renderTimeline(); placeHead(true); };
-$("zP").onclick = () => { pxb = Math.min(60, pxb * 1.5); renderTimeline(); placeHead(true); };
+/* タイミング表の拡大・縮小（二本指。パソコンは Ctrl＋ホイール） */
+function zoomTo(nx, clientX){
+  const r = tl.getBoundingClientRect(), off = clientX - r.left, b = (tl.scrollLeft + off - X0) / pxb;
+  pxb = Math.max(4, Math.min(80, nx)); renderTimeline(); tl.scrollLeft = Math.max(0, bx(b) - off);
+}
+let pinch = null;
+const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+tl.addEventListener("touchstart", e => { if (e.touches.length !== 2) return;
+  if (tdrag || cdrag) { const s0 = undoStack.pop(); if (s0) W = JSON.parse(s0); tdrag = cdrag = null; }
+  pinch = { d0: tdist(e.touches), p0: pxb }; }, {passive:true});
+tl.addEventListener("touchmove", e => { if (!pinch || e.touches.length !== 2) return; e.preventDefault();
+  zoomTo(pinch.p0 * tdist(e.touches) / pinch.d0, (e.touches[0].clientX + e.touches[1].clientX) / 2); }, {passive:false});
+tl.addEventListener("touchend", e => { if (pinch && e.touches.length < 2) { pinch = null; justDragged = true; setTimeout(() => justDragged = false, 300); } });
+tl.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(pxb * Math.exp(-e.deltaY / 200), e.clientX); }, {passive:false});
 function openForm(){ const f = curForm(); if (!f) return; $("noteTitle").textContent = `フォーメーション ${sortedForms().indexOf(f)+1}`; $("nName").value = f.name; $("nText").value = f.note;
   $("nName").disabled = $("nText").disabled = !canEdit(); renderOps(); snapshot(); $("dNote")._at = Date.now(); $("dNote").showModal(); }
 $("nName").oninput = () => { const f = W.forms.find(f => f.id === selF); f.name = $("nName").value; commit(); renderTimeline(); renderNow(); renderCards(); };
