@@ -315,11 +315,6 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <h3>共有</h3>
     <div class="row"><label>見るためのリンク</label><button class="btn sm" id="copyLink">コピー</button></div>
     <div class="row"><label>コピーして自分の作品にする</label><button class="btn sm" id="copyWork">コピー</button></div>
-    <div id="inviteBox" hidden>
-      <h3>一緒に直せる人</h3>
-      <div id="editors"></div>
-      <div class="row"><label>招待リンク</label><button class="btn sm" id="invite">コピー</button></div>
-    </div>
     <p class="note" id="ownerNote"></p>
   </div>
 </dialog>
@@ -376,9 +371,8 @@ let me = "";             // 自分として選んだ人のid（見るだけの�
 const EMBED = /[?&]embed=1/.test(location.search) && window.parent !== window;
 if (EMBED) document.documentElement.classList.add("embed");
 const isAdmin = () => !!(user && user.email === OFFICIAL && user.emailVerified);
-let editorOk = false;     // 招待されて一緒に直せる人か
-const canManage = () => !!(W && user && (W.owner === user.uid || isAdmin()));   // 消す・招待は作った人と運営だけ
-const canEdit = () => canManage() || !!(W && user && editorOk);
+const canManage = () => !!(W && user && (W.owner === user.uid || isAdmin()));
+const canEdit = canManage;
 const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k, v); } catch(e){} } };
 
 /* 電波が弱いとき用に、端末に控えを残す */
@@ -1022,8 +1016,7 @@ let indexLoaded = false;
 function showList(){
   $("loading").hidden = indexLoaded;
   const all = Object.entries(index).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0));
-  let joined = []; try { joined = JSON.parse(store.get("formation.joined") || "[]"); } catch(e){}
-  const isMine = ([id, w]) => user && (w.owner === user.uid || joined.includes(id));
+  const isMine = ([, w]) => user && w.owner === user.uid;
   const mine = all.filter(isMine), rest = all.filter(x => !isMine(x));
   $("worksMine").innerHTML = mine.map(li).join(""); $("worksAll").innerHTML = rest.map(li).join("");
   $("secMine").hidden = !mine.length; $("secAll").hidden = !rest.length || !mine.length;
@@ -1047,7 +1040,7 @@ async function openWork(id){
   if (w) cache.work(w);
   if (off) toast("電波が弱いので、この端末の控えを開いています");
   if (!w) { toast("この作品は見つかりませんでした"); goList(); return; }
-  W = fixWork(w); undoStack = []; $("undo").disabled = true; dirty = false; const opened = W; await checkEditor(); if (W !== opened) return;
+  W = fixWork(w); undoStack = []; $("undo").disabled = true; dirty = false;
   me = store.get("formation.me." + W.id); if (!W.dancers.some(p => p.id === me)) me = "";
   selF = sortedForms()[0].id; beat = sortedForms()[0].start; markMode = false; picked.clear(); lasso = null; $("tMark").classList.remove("on");
   $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0;
@@ -1127,44 +1120,13 @@ function renderMine(){
 }
 $("myList").onclick = e => { const l = e.target.closest("[data-f]"); if (!l) return; $("dView").close(); selectForm(l.dataset.f); };
 function renderView(){
-  renderMine(); renderEditors();
+  renderMine();
   $("mePick").innerHTML = `<button data-me=""${me ? "" : ' class="on"'}>選ばない</button>` + W.dancers.map(p => `<button data-me="${p.id}"${p.id === me ? ' class="on"' : ""}>${esc(p.name)}</button>`).join("");
   $("copyWork").disabled = !user;
-  $("ownerNote").textContent = user && W.owner === user.uid ? "" : `作った人：${W.ownerName || "不明"}` + (canManage() ? "（運営として直せます）" : editorOk ? "（一緒に直せます）" : "");
+  $("ownerNote").textContent = user && W.owner === user.uid ? "" : `作った人：${W.ownerName || "不明"}` + (canManage() ? "（運営として直せます）" : "");
 }
 $("openView").onclick = () => { renderView(); $("dView").showModal(); };
 $("mePick").onclick = e => { const b = e.target.closest("[data-me]"); if (!b) return; me = b.dataset.me; store.set("formation.me." + W.id, me); renderView(); renderStage(); };
-/* 一緒に直せる人（招待リンクから入る） */
-let editors = {};
-async function renderEditors(){
-  $("inviteBox").hidden = !canManage(); if (!canManage()) return;
-  const w = W; try { editors = (await fb.get(fb.ref(db, `formations/editors/${w.id}`))).val() || {}; } catch(e){ editors = {}; }
-  if (W !== w) return;
-  $("editors").innerHTML = Object.entries(editors).map(([u, x]) => `<div class="row"><label>${esc(x.name || "名前なし")}</label><button class="btn sm" data-unedit="${u}">外す</button></div>`).join("");
-}
-$("editors").onclick = async e => { const b = e.target.closest("[data-unedit]"); if (!b) return; const x = editors[b.dataset.unedit] || {};
-  if (!confirm(`${x.name || "この人"} を、一緒に直せる人から外しますか？`)) return;
-  try { await fb.set(fb.ref(db, `formations/editors/${W.id}/${b.dataset.unedit}`), null); renderEditors(); toast("外しました"); } catch(err){ console.error(err); toast("外せませんでした"); } };
-$("invite").onclick = async () => { if (!canManage()) return;
-  try { const r = fb.ref(db, `formations/invites/${W.id}`); let k = (await fb.get(r)).val();
-    if (!k) { k = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10); await fb.set(r, k); }
-    const url = location.origin + location.pathname + `?w=${encodeURIComponent(W.id)}&join=${k}`;
-    try { await navigator.clipboard.writeText(url); toast("招待リンクをコピーしました"); } catch(e){ prompt("このリンクを送ってください", url); }
-  } catch(e){ console.error(e); toast("招待リンクを作れませんでした"); } };
-let joinPending = new URLSearchParams(location.search).get("join") || "";
-const joinKey = () => joinPending;
-async function checkEditor(){
-  editorOk = false; if (!W || !fb) return;
-  if (!user) { if (joinPending) toast("ログインすると、一緒に直せるようになります"); return; }
-  if (W.owner === user.uid) { joinPending = ""; return; }
-  const r = fb.ref(db, `formations/editors/${W.id}/${user.uid}`), k = joinKey(); joinPending = "";
-  try {
-    if (k) { await fb.set(r, { name: myName(), t: Date.now(), k }); editorOk = true; toast("一緒に直せるようになりました");
-      const j = JSON.parse(store.get("formation.joined") || "[]"); if (!j.includes(W.id)) store.set("formation.joined", JSON.stringify(j.concat([W.id]).slice(-50)));
-      history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}${EMBED ? "&embed=1" : ""}`); }
-    else editorOk = (await fb.get(r)).exists();
-  } catch(e){ if (k) { toast("この招待リンクは使えません"); history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}${EMBED ? "&embed=1" : ""}`); } }
-}
 $("copyLink").onclick = async () => { const url = location.origin + location.pathname + "?w=" + encodeURIComponent(W.id);
   try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました"); } catch(e){ prompt("このリンクをコピーしてください", url); } };
 $("copyWork").onclick = async () => { if (needLogin()) return;
@@ -1316,7 +1278,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
     db = dbm.getDatabase(a); auth = am.getAuth(a);
     try { await am.getRedirectResult(auth); } catch(e){ console.error(e); }
     let first = true;
-    am.onAuthStateChanged(auth, async u => { user = u; if (W) { await checkEditor(); renderAll(); } else showList();
+    am.onAuthStateChanged(auth, u => { user = u; if (W) renderAll(); else showList();
       if (first) { first = false; const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); } });
     dbm.onValue(dbm.ref(db, "formations/presets"), snap => { presets = snap.val() || {}; if ($("dSetup").open) renderPresets(); if ($("dSet").open) renderPresetAdmin(); }, err => console.warn(err));
     dbm.onValue(dbm.ref(db, "formations/index"), snap => { index = snap.val() || {}; indexLoaded = true; cache.set("index", index); if (!W) showList(); },
