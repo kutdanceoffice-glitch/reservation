@@ -288,9 +288,9 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
     <div class="pick" id="pRate"><button data-rate="0.5">0.5倍</button><button data-rate="0.75">0.75倍</button><button data-rate="1">ふつう</button></div>
     <h3>くり返し</h3>
     <div class="pick" id="pLoopOn"><button data-loop="0">しない</button><button data-loop="1">する</button></div>
-    <div class="row"><label>はじめ</label><span class="step"><button id="lsM" aria-label="1エイト前へ">−</button><b id="lsV"></b><button id="lsP" aria-label="1エイト後へ">＋</button></span></div>
-    <div class="row"><label>おわり</label><span class="step"><button id="leM" aria-label="1エイト前へ">−</button><b id="leV"></b><button id="leP" aria-label="1エイト後へ">＋</button></span></div>
-    <div class="row"><label>いまのフォーメーションだけ</label><button class="btn sm" id="lFit">合わせる</button></div>
+    <div class="row" data-loopr><label>はじめ</label><span class="step"><button id="lsM" aria-label="1エイト前へ">−</button><b id="lsV"></b><button id="lsP" aria-label="1エイト後へ">＋</button></span></div>
+    <div class="row" data-loopr><label>おわり</label><span class="step"><button id="leM" aria-label="1エイト前へ">−</button><b id="leV"></b><button id="leP" aria-label="1エイト後へ">＋</button></span></div>
+    <div class="row" data-loopr><label>いまのフォーメーションだけ</label><button class="btn sm" id="lFit">合わせる</button></div>
     <h3>見え方</h3>
     <div class="pick" id="pMirror"><button data-mir="0">客席から</button><button data-mir="1">鏡に向かって</button></div>
     <div class="pick" id="pPath"><button data-path="0">移動の線なし</button><button data-path="1">移動の線を出す</button></div>
@@ -557,7 +557,7 @@ function playEls(t){
     let st = null;
     if (wait <= 0.01) go(); else { a.muted = true; a.play().then(() => { a.pause(); a.muted = false; a.currentTime = c.from; }).catch(() => {}); st = setTimeout(go, wait / rate * 1000); }
     const en = setTimeout(() => a.pause(), (wait + c.len - skip) / rate * 1000);
-    out.push({ a, st, en }); });
+    out.push({ a, st, en, c }); });
   return out;
 }
 function play(){
@@ -578,7 +578,10 @@ function stop(){ playing = false; srcs.forEach(s => { try { s.stop(); } catch(e)
 function tick(){
   if (!playing) return;
   if (srcs.length) beat = secToBeat(secStart + Math.max(0, AC.currentTime - acStart));
-  else beat = clockBeat + (performance.now() - clockStart) / 1000 * rate / spb();
+  else { const e = els.find(e => !e.a.paused && !e.a.muted && e.a.currentTime > e.c.from + 0.02);
+    // ゆっくり再生のときは、鳴っている曲の位置に合わせる（ずれないように）
+    beat = clockBeat + (performance.now() - clockStart) / 1000 * rate / spb();
+    if (e) { const d = secToBeat(e.c.at + e.a.currentTime - e.c.from) - beat; clockBeat += Math.abs(d) > 1 ? d : d * 0.1; beat = clockBeat + (performance.now() - clockStart) / 1000 * rate / spb(); } }
   if (loopOn && beat >= loopE) { stop(); beat = loopS; play(); return; }
   const end = Math.max(lastBeat() + (hasSong() ? 0 : 2), hasSong() ? secToBeat(songEnd()) : 0);
   if (beat >= end) { beat = end; stop(); return; }
@@ -927,6 +930,7 @@ function renderPrac(){
   on("#pRate", "data-rate", String(rate)); on("#pLoopOn", "data-loop", loopOn ? "1" : "0"); on("#pMirror", "data-mir", mirror ? "1" : "0"); on("#pPath", "data-path", showPath ? "1" : "0");
   $("lsV").textContent = eightLabel(loopS); $("leV").textContent = `${Math.round(loopE / 8)}エイト目まで`;
   $("lsM").disabled = loopS <= 0; $("leM").disabled = loopE - 8 <= loopS; $("lsP").disabled = loopS + 8 >= loopE;
+  document.querySelectorAll("[data-loopr]").forEach(r => r.hidden = !loopOn);
   $("tPrac").classList.toggle("on", rate !== 1 || loopOn || mirror || showPath);
 }
 function fitLoop(){ const f = curForm() || sortedForms()[0]; loopS = Math.max(0, Math.floor(f.start / 8) * 8); loopE = Math.max(loopS + 8, Math.ceil(formEnd(f) / 8) * 8); }
@@ -1238,6 +1242,7 @@ $("back").onclick = goList;
 /* ================= 起動 ================= */
 { const c = cache.get("index"); if (c) { index = c; indexLoaded = true; } }
 showList();
+if (new URLSearchParams(location.search).get("w")) { $("vList").hidden = true; toast("読み込んでいます…"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 (async () => {
   try {
@@ -1256,7 +1261,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
       err => { console.error(err); if (indexLoaded) return; indexLoaded = true; $("loading").hidden = false; $("loading").textContent = "一覧を読み込めませんでした。時間をおいて開き直してください。"; });
   } catch(e){ console.error(e);
     if (indexLoaded) { showList(); const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); }
-    else $("loading").textContent = "読み込めませんでした。通信を確かめて開き直してください。"; }
+    else { $("vList").hidden = false; $("loading").textContent = "読み込めませんでした。通信を確かめて開き直してください。"; } }
 })();
 </script>
 </body>
