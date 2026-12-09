@@ -112,7 +112,8 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
 .badge{font-size:.7rem;border:1px solid var(--line2);border-radius:8px;padding:0 8px;color:var(--muted);white-space:nowrap}
 .pick{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
 .pick button{border:1px solid var(--line2);background:none;border-radius:8px;padding:8px 16px;font-size:.9rem}
-.row label small.sub{display:block;color:var(--muted);font-size:.75rem}
+.row .step input{color:var(--ink);width:4.5em;text-align:center;border:none;background:none;font:inherit;font-weight:600;padding:4px 0}
+.row .step input::-webkit-inner-spin-button{display:none}
 .mine{list-style:none;margin:0;padding:0}
 .mine li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:.9rem}
 .mine li i{font-style:normal;color:var(--muted);min-width:3.2em;font-variant-numeric:tabular-nums}
@@ -220,16 +221,11 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sb">
     <div class="row"><label for="sName">名前</label><input type="text" class="w" id="sName" maxlength="40"></div>
     <h3>ステージ</h3>
-    <div class="row"><label for="sW">横幅（m）</label><input type="number" id="sW" min="2" max="40" step="0.5"></div>
-    <div class="row"><label for="sD">奥行き（m）</label><input type="number" id="sD" min="2" max="30" step="0.5"></div>
+    <div class="row"><label>横（m）</label><span class="step" data-num="sW"><button aria-label="へらす">−</button><input type="number" id="sW" min="2" max="40" step="0.5" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
+    <div class="row"><label>縦（奥行き・m）</label><span class="step" data-num="sD"><button aria-label="へらす">−</button><input type="number" id="sD" min="2" max="30" step="0.5" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
     <div class="row"><label for="sStep">バミリの間隔</label><select id="sStep"><option value="0.5">0.5m</option><option value="1">1m</option><option value="1.5">1.5m</option><option value="2">2m</option></select></div>
     <div class="row"><label for="sSnap">置いた位置をそろえる</label><select id="sSnap"><option value="0">そろえない</option><option value="0.25">0.25m</option><option value="0.5">0.5m</option><option value="1">1m</option></select></div>
     <p class="note">番号は前の端に、真ん中を0として左右に振ります。下が客席です。</p>
-    <div id="preAdmin" hidden>
-      <h3>ステージのひな形</h3>
-      <div id="preList"></div>
-      <div class="row"><label>いまの大きさをひな形にする</label><button class="btn sm" id="preAdd">足す</button></div>
-    </div>
     <h3>曲とカウント</h3>
     <div class="row"><label for="sBpm">テンポ（BPM）</label><input type="number" id="sBpm" min="40" max="240" step="0.1"></div>
     <div class="row"><label>テンポをタップで測る</label><button class="btn sm" id="tap">拍に合わせて押す</button></div>
@@ -249,11 +245,9 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sb">
     <div class="row"><label for="uName">作品の名前</label><input type="text" class="w" id="uName" maxlength="40" placeholder="曲名など"></div>
     <div class="row"><label for="uN">人数</label><span class="step"><button id="uNm" aria-label="1人へらす">−</button><b id="uNv"></b><button id="uNp" aria-label="1人ふやす">＋</button></span></div>
-    <div class="pick" id="uPre" hidden></div>
-    <div class="row"><label for="uW">ステージの横幅（m）</label><input type="number" id="uW" min="2" max="40" step="0.5" value="10"></div>
-    <div class="row"><label for="uD">奥行き（m）</label><input type="number" id="uD" min="2" max="30" step="0.5" value="6"></div>
+    <div class="row"><label>ステージの横（m）</label><span class="step" data-num="uW"><button aria-label="へらす">−</button><input type="number" id="uW" min="2" max="40" step="0.5" value="10" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
+    <div class="row"><label>縦（奥行き・m）</label><span class="step" data-num="uD"><button aria-label="へらす">−</button><input type="number" id="uD" min="2" max="30" step="0.5" value="6" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
     <h3>名前と色</h3>
-    <p class="note">丸を押すと色を選べます。あとから「○人」のボタンで変えられます。</p>
     <div id="uPeople"></div>
     <div class="pick" style="padding-top:16px"><button class="btn pri" id="uGo">作る</button></div>
   </div>
@@ -959,7 +953,7 @@ $("openSettings").onclick = () => {
   $("sName").value = W.name; $("sW").value = W.stage.w; $("sD").value = W.stage.d; $("sStep").value = W.stage.step; $("sSnap").value = W.stage.snap;
   $("sBpm").value = W.bpm; $("sOff").value = W.offset; $("sMove").value = String(W.move || 4);
   $("audioNote").textContent = (W.clips || []).length ? `曲：${W.clips.length}本（タイミングの段で、動かす・端を短くする・カットができます）` : "曲がなくても、テンポに合わせて再生できます。曲は音符のボタンから何本でも足せます（1本10MBまで）。";
-  $("delWork").closest(".row").hidden = !canManage(); renderPresetAdmin();
+  $("delWork").closest(".row").hidden = !canManage();
   snapshot(); $("dSet").showModal();
 };
 const num = (id, lo, hi, def) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
@@ -1063,9 +1057,7 @@ function renderSetup(){
     + (uOpen === i ? `<div class="row" style="flex-wrap:wrap">${pal.map(c => `<button class="sw${c === p.color ? " on" : ""}" style="background:${c}" data-upc="${i}" data-col="${c}" aria-label="この色にする"></button>`).join("")}</div>` : "")).join("");
 }
 $("newWork").onclick = () => { if (needLogin()) return;
-  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: palette(5)[i] })); $("uName").value = ""; $("uW").value = 10; $("uD").value = 6; $("uPre").dataset.step = "";
-  const l = presetList(); if (l.length) { $("uW").value = l[0][1].w; $("uD").value = l[0][1].d; $("uPre").dataset.step = l[0][1].step || ""; }
-  renderPresets(); renderSetup(); $("dSetup").showModal(); };
+  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: palette(5)[i] })); $("uName").value = ""; $("uW").value = 10; $("uD").value = 6; renderSetup(); $("dSetup").showModal(); };
 $("uNm").onclick = () => { if (setup.length > 1) { setup.pop(); renderSetup(); } };
 $("uNp").onclick = () => { if (setup.length < 60) { const used = setup.map(x => x.color), pal = palette(setup.length + 1); setup.push({ name: String(setup.length + 1), color: pal.find(c => !used.includes(c)) || pal[0] }); renderSetup(); } };
 $("uPeople").addEventListener("input", e => { if (e.target.dataset.un) setup[+e.target.dataset.un].name = e.target.value; });
@@ -1075,7 +1067,6 @@ $("uPeople").addEventListener("click", e => {
 $("uGo").onclick = async () => {
   const w = newWork(); w.name = $("uName").value.trim() || "新しい作品";
   w.stage.w = Math.max(2, Math.min(40, parseFloat($("uW").value) || 10)); w.stage.d = Math.max(2, Math.min(30, parseFloat($("uD").value) || 6));
-  if (parseFloat($("uPre").dataset.step)) w.stage.step = parseFloat($("uPre").dataset.step);
   w.dancers = setup.map(p => ({ id: uid(), name: (p.name.trim() || "?").slice(0, 12), color: p.color }));
   // 前から横に並べる（1列7人まで）
   const pos = {}, per = Math.min(7, w.dancers.length), gap = Math.min(1.5, (w.stage.w - 1) / Math.max(1, per - 1));
@@ -1235,29 +1226,10 @@ function renderAll(){
   $("openPeople").textContent = `${W.dancers.length}人`;
   $("title").textContent = W.name; renderStage(); renderTimeline(); renderCards(); renderSeek(); renderNow(); renderPlay(); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-/* ステージのひな形（運営が登録。新しい作品を作るときに選べる） */
-let presets = {};
-const presetList = () => Object.entries(presets).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-function renderPresets(){
-  const l = presetList(), w = parseFloat($("uW").value), d = parseFloat($("uD").value);
-  $("uPre").hidden = !l.length;
-  $("uPre").innerHTML = l.map(([id, p]) => `<button data-pre="${id}"${p.w === w && p.d === d ? ' class="on"' : ""}>${esc(p.name)}</button>`).join("");
-}
-$("uPre").onclick = e => { const b = e.target.closest("[data-pre]"); if (!b) return; const p = presets[b.dataset.pre];
-  $("uW").value = p.w; $("uD").value = p.d; $("uPre").dataset.step = p.step || ""; renderPresets(); };
-["uW","uD"].forEach(id => $(id).addEventListener("input", () => { $("uPre").dataset.step = ""; renderPresets(); }));
-function renderPresetAdmin(){
-  $("preAdmin").hidden = !isAdmin(); if (!isAdmin()) return;
-  $("preList").innerHTML = presetList().map(([id, p]) => `<div class="row"><label>${esc(p.name)}<small class="sub">${p.w}×${p.d}m</small></label><button class="btn sm" data-predel="${id}">消す</button></div>`).join("");
-}
-$("preAdd").onclick = async () => { if (!isAdmin()) return;
-  const name = (prompt(`${W.stage.w}×${W.stage.d}m のひな形の名前`, "") || "").trim().slice(0, 20); if (!name) return;
-  try { await fb.set(fb.ref(db, `formations/presets/${uid()}`), { name, w: W.stage.w, d: W.stage.d, step: W.stage.step, at: Date.now() }); toast("ひな形を足しました"); }
-  catch(e){ console.error(e); toast("足せませんでした"); } };
-$("preList").onclick = async e => { const b = e.target.closest("[data-predel]"); if (!b) return; const p = presets[b.dataset.predel];
-  if (!confirm(`ひな形「${p.name}」を消しますか？（作った作品はそのままです）`)) return;
-  try { await fb.set(fb.ref(db, `formations/presets/${b.dataset.predel}`), null); toast("消しました"); } catch(err){ console.error(err); toast("消せませんでした"); } };
-
+// −／＋ で 0.5m ずつ（m は数字の横に出す）
+document.addEventListener("click", e => { const b = e.target.closest("[data-num] > button"); if (!b) return;
+  const i = $(b.parentNode.dataset.num), d = b === b.parentNode.firstElementChild ? -0.5 : 0.5;
+  i.value = Math.max(+i.min, Math.min(+i.max, (parseFloat(i.value) || 0) + d)); i.dispatchEvent(new Event("change")); });
 let tt; function toast(m){ let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (W && !$("vEdit").hidden) renderAll(); });
 window.addEventListener("resize", () => { if (W && !$("vEdit").hidden) renderStage(); });
@@ -1280,7 +1252,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
     let first = true;
     am.onAuthStateChanged(auth, u => { user = u; if (W) renderAll(); else showList();
       if (first) { first = false; const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); } });
-    dbm.onValue(dbm.ref(db, "formations/presets"), snap => { presets = snap.val() || {}; if ($("dSetup").open) renderPresets(); if ($("dSet").open) renderPresetAdmin(); }, err => console.warn(err));
     dbm.onValue(dbm.ref(db, "formations/index"), snap => { index = snap.val() || {}; indexLoaded = true; cache.set("index", index); if (!W) showList(); },
       err => { console.error(err); if (indexLoaded) return; indexLoaded = true; $("loading").hidden = false; $("loading").textContent = "一覧を読み込めませんでした。時間をおいて開き直してください。"; });
   } catch(e){ console.error(e);
