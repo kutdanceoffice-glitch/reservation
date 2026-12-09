@@ -1052,7 +1052,7 @@ async function addWork(w){
   await fb.update(fb.ref(db, "formations"), { [`works/${w.id}`]: clone(w), [`index/${w.id}`]: summary(w) });
   index[w.id] = summary(w); return w.id;
 }
-const needLogin = () => { if (user) return false; toast("作るには、先にログインしてください"); return true; };
+const needLogin = () => { if (user) return false; toast("先にログインしてください"); return true; };
 let setup = [], uOpen = -1;   // [{name, color}]、色を選んでいる人
 function renderSetup(){
   $("uNv").textContent = `${setup.length}人`; $("uNm").disabled = setup.length <= 1; $("uNp").disabled = setup.length >= 60;
@@ -1117,7 +1117,6 @@ $("myList").onclick = e => { const l = e.target.closest("[data-f]"); if (!l) ret
 function renderView(){
   renderMine();
   $("mePick").innerHTML = `<button data-me=""${me ? "" : ' class="on"'}>選ばない</button>` + W.dancers.map(p => `<button data-me="${p.id}"${p.id === me ? ' class="on"' : ""}>${esc(p.name)}</button>`).join("");
-  $("copyWork").disabled = !user;
   $("ownerNote").textContent = user && W.owner === user.uid ? "" : `作った人：${W.ownerName || "不明"}` + (canManage() ? "（運営として直せます）" : "");
 }
 $("openView").onclick = () => { renderView(); $("dView").showModal(); };
