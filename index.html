@@ -370,7 +370,7 @@ const closedReason = ds => (SPECIAL[ds] && SPECIAL[ds].closed) || (ds >= BREAK_F
 /** 表に出す日か（平日と、特別な日） */
 const dayShown = ds => { const wd = parseDate(ds).getDay(); return (wd >= 1 && wd <= 5) || !!SPECIAL[ds]; };
 const MAX_DAYS = 14;               // ふだんは何日先まで予約できるか
-const OPEN_UNTIL = "2026-12-18";   // この日までは、14日より先でも予約できる（クリスマスイベント）
+const OPEN_UNTIL = "2027-01-18";   // この日までは、14日より先でも予約できる（冬休みのあいだに 1/7〜1/18 を予約できるように：本人 12/21）
 // 平日の祝日（表に「祝日」と出す。予約はふつうにできる）
 const HOLIDAYS = { "2026-11-03":"文化の日", "2026-11-23":"勤労感謝の日", "2027-01-11":"成人の日", "2027-02-11":"建国記念の日", "2027-02-23":"天皇誕生日", "2027-03-22":"振替休日" };
 const DEFAULT_TEAMS = ["hiphop","ガールズ","ナムジャ","ブレイク","ヨジャ","riizefame","AURA","NCTシズニ","cRage 4's","Lazy Boys","FLEUR","Money","Soror³","NEEDS","One more time"];
@@ -422,6 +422,8 @@ function weekStart(){ const b = mondayOf(new Date()); b.setDate(b.getDate() + we
 function lastBookable(){ const t = new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate() + MAX_DAYS); const o = parseDate(OPEN_UNTIL); return o > t ? o : t; }
 /** 部員が見られる週の数（今週から何週先まで） */
 function maxWeeks(){ return Math.max(2, Math.round((mondayOf(lastBookable()) - mondayOf(new Date())) / (7*864e5))); }
+// 冬休みのあいだは、開くと 1/7 の週から見せる
+if (dateStr(new Date()) < BOOK_FROM) weekOffset = Math.round((mondayOf(parseDate(BOOK_FROM)) - mondayOf(new Date())) / (7*864e5));
 const weekLimit = () => isAdmin() ? Math.max(7, maxWeeks()) : maxWeeks();
 /** その日の練習時間が終わっているか */
 function dayOver(ds){ const today = dateStr(new Date()), ts = timesOf(ds); return ds < today || (ds === today && (!ts.length || nowMin() >= tMin(ts[ts.length-1]) + 30)); }
