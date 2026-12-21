@@ -107,6 +107,7 @@ h3{font-size:.85rem;margin:24px 0 0;color:var(--muted);font-weight:600}
 .sw.on{border-color:var(--ink)}
 .dot{width:24px;height:24px;border-radius:50%;flex:none}
 textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--field)}
+.pl{width:56px;flex:none}
 .sec{font-size:.8rem;color:var(--muted);font-weight:600;padding:16px 16px 0;margin:0}
 .who{font-size:.8rem;color:var(--muted);white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
 .badge{font-size:.7rem;border:1px solid var(--line2);border-radius:8px;padding:0 8px;color:var(--muted);white-space:nowrap}
@@ -148,10 +149,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <header><h1>フォーメーション</h1><span class="who" id="who"></span><button class="btn sm" id="login">ログイン</button></header>
   <div style="overflow:auto;flex:1;min-height:0">
     <p class="empty" id="loading">読み込んでいます…</p>
-    <h2 class="sec" id="secMine" hidden>自分の作品</h2>
-    <ul class="list" id="worksMine"></ul>
-    <h2 class="sec" id="secAll" hidden>みんなの作品</h2>
-    <ul class="list" id="worksAll"></ul>
+    <div id="works"></div>
     <p class="empty" id="noWorks" hidden>まだありません。</p>
   </div>
   <div class="foot">
@@ -220,6 +218,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sh"><h2>設定</h2><button class="ib" data-close aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="sb">
     <div class="row"><label for="sName">名前</label><input type="text" class="w" id="sName" maxlength="40"></div>
+    <div class="row"><label for="sTeam">チーム</label><input type="text" class="w" id="sTeam" maxlength="40" placeholder="なくてもよい"></div>
     <h3>ステージ</h3>
     <div class="row"><label>横（m）</label><span class="step" data-num="sW"><button aria-label="へらす">−</button><input type="number" id="sW" min="2" max="40" step="0.5" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
     <div class="row"><label>縦（奥行き・m）</label><span class="step" data-num="sD"><button aria-label="へらす">−</button><input type="number" id="sD" min="2" max="30" step="0.5" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
@@ -244,10 +243,11 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sh"><h2>新しい作品</h2><button class="ib" data-close aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="sb">
     <div class="row"><label for="uName">作品の名前</label><input type="text" class="w" id="uName" maxlength="40" placeholder="曲名など"></div>
+    <div class="row"><label for="uTeam">チーム</label><input type="text" class="w" id="uTeam" maxlength="40" placeholder="なくてもよい"></div>
     <div class="row"><label for="uN">人数</label><span class="step"><button id="uNm" aria-label="1人へらす">−</button><b id="uNv"></b><button id="uNp" aria-label="1人ふやす">＋</button></span></div>
     <div class="row"><label>ステージの横（m）</label><span class="step" data-num="uW"><button aria-label="へらす">−</button><input type="number" id="uW" min="2" max="40" step="0.5" value="10" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
     <div class="row"><label>縦（奥行き・m）</label><span class="step" data-num="uD"><button aria-label="へらす">−</button><input type="number" id="uD" min="2" max="30" step="0.5" value="6" inputmode="decimal"><button aria-label="ふやす">＋</button></span></div>
-    <h3>名前と色</h3>
+    <h3>丸の名前・担当・色</h3>
     <div id="uPeople"></div>
     <div class="pick" style="padding-top:16px"><button class="btn pri" id="uGo">作る</button></div>
   </div>
@@ -258,8 +258,9 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sh"><h2>メンバー</h2><button class="ib" data-close aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="sb">
     <div id="people"></div>
-    <div class="row"><input type="text" class="w" id="pNew" maxlength="12" placeholder="名前（改行やカンマで何人でも）"><button class="btn sm pri" id="pAdd">追加</button></div>
-    <p class="note">追加した人は、すべてのフォーメーションの前のほうに並びます。</p>
+    <div class="row"><input type="text" class="w" id="pNew" maxlength="12" placeholder="丸の名前（改行やカンマで何人でも）"><button class="btn sm pri" id="pAdd">追加</button></div>
+    <p class="note">担当を入れると、丸の中に担当の人の名前が出ます。</p>
+    <datalist id="hubPeople"></datalist>
   </div>
 </dialog>
 
@@ -387,6 +388,16 @@ function newWork(){
 }
 /* Hub の中では Hub の名前（ニックネーム、なければ本名）。メールでログインした人は Google の名前がないため（通路予約と同じ） */
 const hubName = () => { if (!EMBED) return ""; try { return String((window.parent.hubMyName && window.parent.hubMyName()) || ""); } catch (e) { return ""; } };
+/* Hub の中なら、部員の名前（担当の候補）と自分の名簿の ID をもらう */
+const hubPeople = () => { if (!EMBED) return []; try { const a = window.parent.hubPeople && window.parent.hubPeople(); return Array.isArray(a) ? a.filter(m => m && okId(m.id) && m.name).map(m => ({ id: m.id, name: String(m.name).slice(0, 40) })) : []; } catch (e) { return []; } };
+const hubMyId = () => { if (!EMBED) return ""; try { const v = String((window.parent.hubMyMemberId && window.parent.hubMyMemberId()) || ""); return okId(v) ? v : ""; } catch (e) { return ""; } };
+/** 丸に出す名前：担当がいれば担当の人、いなければ丸の名前（1、A など） */
+const dn = p => p.who || p.name;
+/** 丸の中の文字：3文字までは全部（小さめの字で）、4文字からは2文字だけ（全部は丸の下に） */
+const inDot = n => n.length > 3 ? n.slice(0, 2) : n;
+const fsz = n => n.length <= 1 ? 0.32 : n.length === 2 || n.length > 3 ? 0.27 : 0.2;
+/** この作品で自分が担当の丸（Hub の名簿の ID、なければ名前で探す） */
+const myDot = w => { const id = hubMyId(), nm = hubName(); return (id && w.dancers.find(p => p.whoId === id)) || (nm && w.dancers.find(p => p.who === nm)) || null; };
 const myName = () => (hubName() || (user && user.displayName) || "名前なし").trim().slice(0, 40);
 /* 12/21 点検：作品はログインした人ならだれでも作れるので、読んだデータは決まった形に整えてから使う
    （ID は英数字だけ・色は #RGB・数は数に。画面のしくみとして動く文字が混ざっていても、ただの文字にする） */
@@ -397,7 +408,7 @@ const fstr = (v, n) => (v == null || typeof v === "object" ? "" : String(v)).sli
 const flist = v => (v && typeof v === "object" ? Object.values(v) : []).filter(x => x && typeof x === "object");
 const fpair = a => (a && typeof a === "object") ? [fnum(a[0], 0), fnum(a[1], 1)] : null;
 /** 一覧（index）の1件を整える */
-const fixSummary = v => ({ name: fstr(v.name, 100), owner: fstr(v.owner, 128), ownerName: fstr(v.ownerName, 40), updated: fnum(v.updated, 0),
+const fixSummary = v => ({ name: fstr(v.name, 100), team: fstr(v.team, 40).trim(), ids: v.ids && typeof v.ids === "object" ? Object.fromEntries(Object.keys(v.ids).filter(okId).map(k => [k, true])) : null, owner: fstr(v.owner, 128), ownerName: fstr(v.ownerName, 40), updated: fnum(v.updated, 0),
   people: fnum(v.people, 0), forms: fnum(v.forms, 0), audioId: okId(v.audioId) ? v.audioId : null,
   audios: v.audios && typeof v.audios === "object" ? Object.fromEntries(Object.keys(v.audios).filter(okId).map(k => [k, true])) : null });
 function fixIndex(o){ const out = {}; Object.entries(o && typeof o === "object" ? o : {}).forEach(([k, v]) => { if (okId(k) && v && typeof v === "object") out[k] = fixSummary(v); }); return out; }
@@ -407,7 +418,9 @@ function fixWork(w, key){
   w.id = okId(key) ? key : okId(w.id) ? w.id : uid();
   w.name = fstr(w.name, 100); w.owner = fstr(w.owner, 128); w.ownerName = fstr(w.ownerName, 40); w.updated = fnum(w.updated, 0);
   const bpm = fnum(w.bpm, 120); w.bpm = bpm > 0 ? bpm : 120; w.offset = fnum(w.offset, 0); if (w.move != null) w.move = fnum(w.move, 4);
-  w.dancers = flist(w.dancers).map(p => ({ id: okId(p.id) ? p.id : uid(), name: fstr(p.name, 40) || "?", color: okColor(p.color) }));
+  w.team = fstr(w.team, 40).trim();
+  w.dancers = flist(w.dancers).map(p => { const d = { id: okId(p.id) ? p.id : uid(), name: fstr(p.name, 40) || "?", color: okColor(p.color) };
+    const who = fstr(p.who, 40).trim(); if (who) { d.who = who; if (okId(p.whoId)) d.whoId = p.whoId; } return d; });
   w.marks = flist(w.marks).map(m => ({ x: fnum(m.x, 0), y: fnum(m.y, 0) }));
   w.forms = flist(w.forms).map(f => { const pos = {}; Object.entries(f.pos && typeof f.pos === "object" ? f.pos : {}).forEach(([k, a]) => { const v = fpair(a); if (okId(k) && v) pos[k] = v; });
     return { id: okId(f.id) ? f.id : uid(), name: fstr(f.name, 60), note: fstr(f.note, 2000), start: fnum(f.start, 0), len: fnum(f.len, 8), pos }; });
@@ -420,7 +433,7 @@ function fixWork(w, key){
   if (!w.forms.length) w.forms.push({id:uid(), name:"", start:0, len:8, pos:{}, note:""});
   return w;
 }
-const summary = w => ({ name:w.name, owner:w.owner, ownerName:w.ownerName || "", updated:w.updated, people:w.dancers.length, forms:w.forms.length, audioId:null, audios:(w.clips || []).length ? Object.fromEntries(w.clips.map(c => [c.audioId, true])) : null });
+const summary = w => ({ name:w.name, team:w.team || "", ids:(() => { const ids = w.dancers.filter(p => p.whoId).map(p => p.whoId); return ids.length ? Object.fromEntries(ids.map(k => [k, true])) : null; })(), owner:w.owner, ownerName:w.ownerName || "", updated:w.updated, people:w.dancers.length, forms:w.forms.length, audioId:null, audios:(w.clips || []).length ? Object.fromEntries(w.clips.map(c => [c.audioId, true])) : null });
 /** 保存（少し待ってまとめて送る） */
 let saveTimer = null, dirty = false;
 function commit(){ if (!canEdit()) return; W.updated = Date.now(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
@@ -667,8 +680,8 @@ function renderStage(){
     const pg = el("g", {"data-id": p.id, transform:`translate(${M(x)} ${-y})`, style: editable ? "cursor:grab" : ""}, g);
     if (editable && picked.has(p.id)) el("circle", {r:0.5, fill:"none", stroke:"var(--accent)", "stroke-width":0.08}, pg);
     el("circle", {r: mine ? 0.4 : 0.34, fill, stroke: dragId === p.id ? "var(--ink)" : "none", "stroke-width":0.05}, pg);
-    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": p.name.length > 1 ? 0.27 : 0.32, "font-weight":700, fill: mine ? "var(--accent-ink)" : "#FFFFFF"}, pg); t.textContent = p.name.slice(0, 2);
-    if (p.name.length > 2) { const t2 = el("text", {y:0.66, "text-anchor":"middle", "font-size":0.24, fill:"var(--ink)", stroke:"var(--stage)", "stroke-width":0.06, "paint-order":"stroke"}, pg); t2.textContent = p.name.slice(0, 8); }
+    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": fsz(dn(p)), "font-weight":700, fill: mine ? "var(--accent-ink)" : "#FFFFFF"}, pg); t.textContent = inDot(dn(p));
+    if (dn(p).length > 3) { const t2 = el("text", {y:0.66, "text-anchor":"middle", "font-size":0.24, fill:"var(--ink)", stroke:"var(--stage)", "stroke-width":0.06, "paint-order":"stroke"}, pg); t2.textContent = dn(p).slice(0, 8); }
   });
   if (lasso) { const x1 = M(lasso[0]), y1 = lasso[1], x2 = M(lasso[2]), y2 = lasso[3]; el("rect", {x:Math.min(x1,x2), y:-Math.max(y1,y2), width:Math.abs(x2-x1), height:Math.abs(y2-y1), fill:"var(--ink)", "fill-opacity":0.08, stroke:"var(--ink)", "stroke-width":0.03, "stroke-dasharray":"0.1 0.08"}, g); }
   if (!editable && picked.size) picked.clear();
@@ -979,15 +992,15 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.close
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d && d.id !== "dRec" && Date.now() - (d._at || 0) > 500) d.close(); }));
 $("openSettings").onclick = () => {
   taps = []; $("tap").textContent = "拍に合わせて押す";
-  $("sName").value = W.name; $("sW").value = W.stage.w; $("sD").value = W.stage.d; $("sStep").value = W.stage.step; $("sSnap").value = W.stage.snap;
+  $("sName").value = W.name; $("sTeam").value = W.team || ""; $("sW").value = W.stage.w; $("sD").value = W.stage.d; $("sStep").value = W.stage.step; $("sSnap").value = W.stage.snap;
   $("sBpm").value = W.bpm; $("sOff").value = W.offset; $("sMove").value = String(W.move || 4);
   $("audioNote").textContent = (W.clips || []).length ? `曲：${W.clips.length}本（タイミングの段で、動かす・端を短くする・カットができます）` : "曲がなくても、テンポに合わせて再生できます。曲は音符のボタンから何本でも足せます（1本10MBまで）。";
   $("delWork").closest(".row").hidden = !canManage();
   snapshot(); $("dSet").showModal();
 };
 const num = (id, lo, hi, def) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
-["sName","sW","sD","sStep","sSnap","sBpm","sOff","sMove"].forEach(id => $(id).addEventListener("change", () => {
-  W.name = $("sName").value.trim() || "名前なし";
+["sName","sTeam","sW","sD","sStep","sSnap","sBpm","sOff","sMove"].forEach(id => $(id).addEventListener("change", () => {
+  W.name = $("sName").value.trim() || "名前なし"; W.team = $("sTeam").value.trim().slice(0, 40);
   W.stage.w = num("sW", 2, 40, 10); W.stage.d = num("sD", 2, 30, 6); W.stage.step = parseFloat($("sStep").value); W.stage.snap = parseFloat($("sSnap").value);
   W.move = parseInt($("sMove").value) || 4; W.bpm = num("sBpm", 40, 240, 120); W.offset = num("sOff", 0, 600, 0);
   commit(); renderAll();
@@ -1007,14 +1020,28 @@ $("delWork").onclick = async () => { if (!canManage()) return;
 
 /* ================= メンバー ================= */
 function renderPeople(){
+  $("hubPeople").innerHTML = hubPeople().map(m => `<option value="${esc(m.name)}"></option>`).join("");
   $("people").innerHTML = W.dancers.map(p => `<div class="row" data-p="${p.id}">
     <span class="dot" style="background:${p.color}"></span>
-    <input type="text" class="w" value="${esc(p.name)}" maxlength="12" data-pn aria-label="名前">
+    <input type="text" class="pl" value="${esc(p.name)}" maxlength="12" data-pn aria-label="丸の名前">
+    <input type="text" class="w" value="${esc(p.who || "")}" maxlength="40" data-pw list="hubPeople" placeholder="担当" aria-label="担当">
     <button class="btn sm" data-pc>色</button><button class="btn sm" data-pd>外す</button></div>
     <div class="row" data-colors="${p.id}" hidden style="flex-wrap:wrap">${palette(W.dancers.length).map(c => `<button class="sw${c===p.color?" on":""}" style="background:${c}" data-c="${c}" aria-label="色"></button>`).join("")}</div>`).join("") || '<p class="note">まだいません</p>';
 }
 $("openPeople").onclick = () => { snapshot(); renderPeople(); $("dPeople").showModal(); };
-$("people").addEventListener("input", e => { if (!e.target.matches("[data-pn]")) return; const p = W.dancers.find(p => p.id === e.target.closest("[data-p]").dataset.p); p.name = e.target.value.trim() || "?"; commit(); renderStage(); });
+$("people").addEventListener("input", e => { const p = W.dancers.find(p => p.id === (e.target.closest("[data-p]") || {dataset:{}}).dataset.p); if (!p) return;
+  if (e.target.matches("[data-pn]")) p.name = e.target.value.trim() || "?";
+  else if (e.target.matches("[data-pw]")) setWho(p, e.target.value);
+  else return;
+  commit(); renderStage(); });
+/** 担当を決める（Hub の部員の名前と同じなら、その人の名簿の ID もつける。自分が担当になったら自分の丸にする） */
+function setWho(p, v){
+  v = String(v || "").trim().slice(0, 40); const m = v && hubPeople().find(m => m.name === v);
+  if (v) p.who = v; else delete p.who;
+  if (m) p.whoId = m.id; else delete p.whoId;
+  if (!W || !W.dancers.includes(p)) return;
+  const mine = myDot(W); if (mine && !me) { me = mine.id; store.set("formation.me." + W.id, me); }
+}
 $("people").addEventListener("click", e => {
   const row = e.target.closest("[data-p]"), crow = e.target.closest("[data-colors]");
   if (crow && e.target.dataset.c) { W.dancers.find(p => p.id === crow.dataset.colors).color = e.target.dataset.c; commit(); renderPeople(); renderStage(); return; }
@@ -1039,10 +1066,12 @@ let indexLoaded = false;
 function showList(){
   $("loading").hidden = indexLoaded;
   const all = Object.entries(index).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0));
-  const isMine = ([, w]) => user && w.owner === user.uid;
-  const mine = all.filter(isMine), rest = all.filter(x => !isMine(x));
-  $("worksMine").innerHTML = mine.map(li).join(""); $("worksAll").innerHTML = rest.map(li).join("");
-  $("secMine").hidden = !mine.length; $("secAll").hidden = !rest.length || !mine.length;
+  // チームごとにまとめる：自分が入っているチーム（作った・担当）→ ほかのチーム（新しく直した順）→ チームなし
+  const myId = hubMyId(), isMine = ([, w]) => (user && w.owner === user.uid) || (myId && w.ids && w.ids[myId]);
+  const groups = new Map(); all.forEach(x => { const t = x[1].team || ""; if (!groups.has(t)) groups.set(t, []); groups.get(t).push(x); });
+  const rank = ([t, xs]) => t === "" ? 2 : xs.some(isMine) ? 0 : 1;
+  const order = [...groups].sort((a, b) => rank(a) - rank(b));   // 同じ順位の中は新しく直した順のまま
+  $("works").innerHTML = order.map(([t, xs]) => `${order.length > 1 || t ? `<h2 class="sec">${esc(t || "チームなし")}</h2>` : ""}<ul class="list">${xs.map(li).join("")}</ul>`).join("");
   $("noWorks").hidden = !indexLoaded || all.length > 0;
   $("who").textContent = user ? myName() + (isAdmin() ? "（運営）" : "") : "";
   $("login").textContent = user ? "ログアウト" : "ログイン";
@@ -1065,13 +1094,14 @@ async function openWork(id){
   if (!w) { toast("この作品は見つかりませんでした"); goList(); return; }
   W = w; undoStack = []; $("undo").disabled = true; dirty = false;
   me = store.get("formation.me." + W.id); if (!W.dancers.some(p => p.id === me)) me = "";
+  if (!me) { const mine = myDot(W); if (mine) me = mine.id; }   // 自分が担当の丸は、最初から自分の丸に
   selF = sortedForms()[0].id; beat = sortedForms()[0].start; markMode = false; picked.clear(); lasso = null; $("tMark").classList.remove("on");
   $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0;
   history.replaceState(null, "", `?w=${encodeURIComponent(W.id)}${EMBED ? "&embed=1" : ""}`);
   selClip = null; renderAll(); loadClips();
 }
 const openLi = e => { const l = e.target.closest("[data-w]"); if (l) openWork(l.dataset.w); };
-$("worksMine").onclick = openLi; $("worksAll").onclick = openLi;
+$("works").onclick = openLi;
 async function addWork(w){
   w.owner = user.uid; w.ownerName = myName(); w.updated = Date.now();
   await fb.update(fb.ref(db, "formations"), { [`works/${w.id}`]: clone(w), [`index/${w.id}`]: summary(w) });
@@ -1082,21 +1112,22 @@ let setup = [], uOpen = -1;   // [{name, color}]、色を選んでいる人
 function renderSetup(){
   $("uNv").textContent = `${setup.length}人`; $("uNm").disabled = setup.length <= 1; $("uNp").disabled = setup.length >= 60;
   const pal = palette(setup.length);
-  $("uPeople").innerHTML = setup.map((p, i) => `<div class="row"><button class="sw on" style="background:${p.color}" data-uc="${i}" aria-label="色を選ぶ"></button><input type="text" class="w" value="${esc(p.name)}" maxlength="12" data-un="${i}" aria-label="名前"></div>`
+  $("uPeople").innerHTML = setup.map((p, i) => `<div class="row"><button class="sw on" style="background:${p.color}" data-uc="${i}" aria-label="色を選ぶ"></button><input type="text" class="pl" value="${esc(p.name)}" maxlength="12" data-un="${i}" aria-label="丸の名前"><input type="text" class="w" value="${esc(p.who || "")}" maxlength="40" data-uw="${i}" list="hubPeople" placeholder="担当" aria-label="担当"></div>`
     + (uOpen === i ? `<div class="row" style="flex-wrap:wrap">${pal.map(c => `<button class="sw${c === p.color ? " on" : ""}" style="background:${c}" data-upc="${i}" data-col="${c}" aria-label="この色にする"></button>`).join("")}</div>` : "")).join("");
 }
 $("newWork").onclick = () => { if (needLogin()) return;
-  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: palette(5)[i] })); $("uName").value = ""; $("uW").value = 10; $("uD").value = 6; renderSetup(); $("dSetup").showModal(); };
+  setup = Array.from({length: 5}, (_, i) => ({ name: String(i + 1), color: palette(5)[i] })); $("uName").value = ""; $("uTeam").value = ""; $("hubPeople").innerHTML = hubPeople().map(m => `<option value="${esc(m.name)}"></option>`).join(""); $("uW").value = 10; $("uD").value = 6; renderSetup(); $("dSetup").showModal(); };
 $("uNm").onclick = () => { if (setup.length > 1) { setup.pop(); renderSetup(); } };
 $("uNp").onclick = () => { if (setup.length < 60) { const used = setup.map(x => x.color), pal = palette(setup.length + 1); setup.push({ name: String(setup.length + 1), color: pal.find(c => !used.includes(c)) || pal[0] }); renderSetup(); } };
-$("uPeople").addEventListener("input", e => { if (e.target.dataset.un) setup[+e.target.dataset.un].name = e.target.value; });
+$("uPeople").addEventListener("input", e => { if (e.target.dataset.un) setup[+e.target.dataset.un].name = e.target.value; if (e.target.dataset.uw) setup[+e.target.dataset.uw].who = e.target.value; });
 $("uPeople").addEventListener("click", e => {
   const c = e.target.closest("[data-upc]"); if (c) { setup[+c.dataset.upc].color = c.dataset.col; uOpen = -1; renderSetup(); return; }
   const b = e.target.closest("[data-uc]"); if (!b) return; uOpen = uOpen === +b.dataset.uc ? -1 : +b.dataset.uc; renderSetup(); });
 $("uGo").onclick = async () => {
   const w = newWork(); w.name = $("uName").value.trim() || "新しい作品";
   w.stage.w = Math.max(2, Math.min(40, parseFloat($("uW").value) || 10)); w.stage.d = Math.max(2, Math.min(30, parseFloat($("uD").value) || 6));
-  w.dancers = setup.map(p => ({ id: uid(), name: (p.name.trim() || "?").slice(0, 12), color: p.color }));
+  w.team = $("uTeam").value.trim().slice(0, 40);
+  w.dancers = setup.map(p => { const d = { id: uid(), name: (p.name.trim() || "?").slice(0, 12), color: p.color }; setWho(d, p.who); return d; });
   // 前から横に並べる（1列7人まで）
   const pos = {}, per = Math.min(7, w.dancers.length), gap = Math.min(1.5, (w.stage.w - 1) / Math.max(1, per - 1));
   w.dancers.forEach((p, i) => { const row = Math.floor(i / per), col = i % per, inRow = Math.min(per, w.dancers.length - row * per);
@@ -1141,7 +1172,7 @@ function renderMine(){
 $("myList").onclick = e => { const l = e.target.closest("[data-f]"); if (!l) return; $("dView").close(); selectForm(l.dataset.f); };
 function renderView(){
   renderMine();
-  $("mePick").innerHTML = `<button data-me=""${me ? "" : ' class="on"'}>選ばない</button>` + W.dancers.map(p => `<button data-me="${p.id}"${p.id === me ? ' class="on"' : ""}>${esc(p.name)}</button>`).join("");
+  $("mePick").innerHTML = `<button data-me=""${me ? "" : ' class="on"'}>選ばない</button>` + W.dancers.map(p => `<button data-me="${p.id}"${p.id === me ? ' class="on"' : ""}>${esc(p.who ? p.name + "・" + p.who : p.name)}</button>`).join("");
   $("ownerNote").textContent = user && W.owner === user.uid ? "" : `作った人：${W.ownerName || "不明"}` + (canManage() ? "（運営として直せます）" : "");
 }
 $("openView").onclick = () => { renderView(); $("dView").showModal(); };
@@ -1194,8 +1225,8 @@ function drawFrame(cx, b){
     const mine = meOn && p.id === me;
     cx.fillStyle = !meOn ? p.color : mine ? VC.accent : VC.ghost;
     cx.beginPath(); cx.arc(x, -y, mine ? 0.4 : 0.34, 0, Math.PI * 2); cx.fill();
-    txt(p.name.slice(0, 2), x, -y + 0.01, p.name.length > 1 ? 0.27 : 0.32, "center", mine ? VC.accentInk : "#FFFFFF", 700);
-    if (p.name.length > 2) txt(p.name.slice(0, 8), x, -y + 0.58, 0.24, "center", VC.ink, 400, VC.stage);
+    txt(inDot(dn(p)), x, -y + 0.01, fsz(dn(p)), "center", mine ? VC.accentInk : "#FFFFFF", 700);
+    if (dn(p).length > 3) txt(dn(p).slice(0, 8), x, -y + 0.58, 0.24, "center", VC.ink, 400, VC.stage);
   });
 }
 let rec = null;   // 書き出し中の状態
@@ -1243,7 +1274,7 @@ $("video").onclick = async () => {
 };
 $("recCancel").onclick = () => { if (rec && rec.mr.state === "recording") { rec.cancelled = true; rec.mr.stop(); } rec = null; $("dRec").close(); };
 $("dRec").addEventListener("cancel", e => { if (rec && rec.mr.state === "recording") e.preventDefault(); });
-const recName = () => `${W.name}${me ? "_" + (W.dancers.find(p => p.id === me) || {}).name : ""}.${rec.ext}`;
+const recName = () => `${W.name}${me ? "_" + dn(W.dancers.find(p => p.id === me) || {name:""}) : ""}.${rec.ext}`;
 $("recSave").onclick = () => { if (!rec || !rec.blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(rec.blob); a.download = recName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 $("recShare").onclick = async () => { if (!rec || !rec.blob) return; try { await navigator.share({ files:[new File([rec.blob], recName(), {type: rec.blob.type})], title: W.name }); } catch(e){ if (e.name !== "AbortError") toast("共有できませんでした"); } };
 
