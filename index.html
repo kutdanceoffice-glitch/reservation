@@ -354,7 +354,9 @@ const SPECIAL = {
   "2026-11-21": { from: "1300", to: "2200" }, "2026-11-22": { from: "1300", to: "2200" },
   "2026-11-28": { from: "1300", to: "2200" }, "2026-11-29": { closed: "入試のため使えません" },
   "2026-12-05": { from: "1300", to: "2200" }, "2026-12-06": { closed: "入試のため使えません" },
-  "2026-12-12": { from: "1300", to: "2200" }, "2026-12-13": { from: "1300", to: "2200" }
+  "2026-12-12": { from: "1300", to: "2200" }, "2026-12-13": { from: "1300", to: "2200" },
+  // 大学入学共通テストで香美キャンパスが終日立入禁止（大学のお知らせ 12/18。本人 12/21）
+  "2027-01-16": { closed: "共通テストのため使えません" }, "2027-01-17": { closed: "共通テストのため使えません" }
 };
 /** その日に予約できる時間の枠（使えない日は空） */
 function timesOf(ds){
@@ -403,8 +405,9 @@ const $ = id => document.getElementById(id);
 // Hub の中では Hub の名前（ニックネーム、なければ本名）。メールでログインした人は Google の名前がないため
 const hubName = () => { if (!EMBED) return ""; try { return (window.parent.hubMyName && window.parent.hubMyName()) || ""; } catch (e) { return ""; } };
 const myName = () => (hubName() || (user && user.displayName) || "名前なし").trim().slice(0, 40);
-/** 記録に残すメール（メールでログインした人は uid が "mail:アドレス"） */
-const myEmail = () => (user && (user.email || (String(user.uid).startsWith("mail:") ? String(user.uid).slice(5) : ""))) || "";
+/** 記録に残すメール（メールでログインした人は Firebase にアドレスがないので、Hub が確かめたアドレスを使う。
+ *  12/21 点検：uid にはアドレスを入れない（予約表はだれでも読めるため） */
+const myEmail = () => { if (user && user.email) return user.email; if (!EMBED) return ""; try { return String((window.parent.hubMyEmail && window.parent.hubMyEmail()) || ""); } catch (e) { return ""; } };
 const isAdmin = () => !!(user && user.email === OFFICIAL && user.emailVerified);
 const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set(k,v){ try { localStorage.setItem(k, v); } catch (e) {} } };
 

@@ -385,12 +385,36 @@ function newWork(){
     stage:{w:10, d:6, step:1, snap:0.5}, bpm:120, offset:0, clips:[],
     dancers, marks:[], forms:[{id:uid(), name:"", start:0, len:8, pos, note:""}] };
 }
-const myName = () => ((user && user.displayName) || "名前なし").trim().slice(0, 40);
-/** データベースから読んだ作品を整える（空の配列や文字は保存されないので補う） */
-function fixWork(w){
-  w.dancers = Object.values(w.dancers || {}); w.marks = Object.values(w.marks || {}); w.forms = Object.values(w.forms || {});
-  w.forms.forEach(f => { f.pos = f.pos || {}; f.name = f.name || ""; f.note = f.note || ""; });
-  w.stage = w.stage || {w:10, d:6, step:1, snap:0.5}; w.clips = Object.values(w.clips || {});
+/* Hub の中では Hub の名前（ニックネーム、なければ本名）。メールでログインした人は Google の名前がないため（通路予約と同じ） */
+const hubName = () => { if (!EMBED) return ""; try { return String((window.parent.hubMyName && window.parent.hubMyName()) || ""); } catch (e) { return ""; } };
+const myName = () => (hubName() || (user && user.displayName) || "名前なし").trim().slice(0, 40);
+/* 12/21 点検：作品はログインした人ならだれでも作れるので、読んだデータは決まった形に整えてから使う
+   （ID は英数字だけ・色は #RGB・数は数に。画面のしくみとして動く文字が混ざっていても、ただの文字にする） */
+const okId = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+const okColor = v => typeof v === "string" && (/^#[0-9a-fA-F]{3,8}$/.test(v) || /^hsl\(\d{1,3} \d{1,3}% \d{1,3}%\)$/.test(v)) ? v : "#888888";   /* palette() の色（#… と hsl(…)）だけ */
+const fnum = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const fstr = (v, n) => (v == null || typeof v === "object" ? "" : String(v)).slice(0, n);
+const flist = v => (v && typeof v === "object" ? Object.values(v) : []).filter(x => x && typeof x === "object");
+const fpair = a => (a && typeof a === "object") ? [fnum(a[0], 0), fnum(a[1], 1)] : null;
+/** 一覧（index）の1件を整える */
+const fixSummary = v => ({ name: fstr(v.name, 100), owner: fstr(v.owner, 128), ownerName: fstr(v.ownerName, 40), updated: fnum(v.updated, 0),
+  people: fnum(v.people, 0), forms: fnum(v.forms, 0), audioId: okId(v.audioId) ? v.audioId : null,
+  audios: v.audios && typeof v.audios === "object" ? Object.fromEntries(Object.keys(v.audios).filter(okId).map(k => [k, true])) : null });
+function fixIndex(o){ const out = {}; Object.entries(o && typeof o === "object" ? o : {}).forEach(([k, v]) => { if (okId(k) && v && typeof v === "object") out[k] = fixSummary(v); }); return out; }
+/** データベースから読んだ作品を整える（空の配列や文字は保存されないので補う）。key：保存場所の ID（中の id より優先） */
+function fixWork(w, key){
+  w = w && typeof w === "object" ? w : {};
+  w.id = okId(key) ? key : okId(w.id) ? w.id : uid();
+  w.name = fstr(w.name, 100); w.owner = fstr(w.owner, 128); w.ownerName = fstr(w.ownerName, 40); w.updated = fnum(w.updated, 0);
+  const bpm = fnum(w.bpm, 120); w.bpm = bpm > 0 ? bpm : 120; w.offset = fnum(w.offset, 0); if (w.move != null) w.move = fnum(w.move, 4);
+  w.dancers = flist(w.dancers).map(p => ({ id: okId(p.id) ? p.id : uid(), name: fstr(p.name, 40) || "?", color: okColor(p.color) }));
+  w.marks = flist(w.marks).map(m => ({ x: fnum(m.x, 0), y: fnum(m.y, 0) }));
+  w.forms = flist(w.forms).map(f => { const pos = {}; Object.entries(f.pos && typeof f.pos === "object" ? f.pos : {}).forEach(([k, a]) => { const v = fpair(a); if (okId(k) && v) pos[k] = v; });
+    return { id: okId(f.id) ? f.id : uid(), name: fstr(f.name, 60), note: fstr(f.note, 2000), start: fnum(f.start, 0), len: fnum(f.len, 8), pos }; });
+  const st = w.stage && typeof w.stage === "object" ? w.stage : {};
+  w.stage = { w: fnum(st.w, 10), d: fnum(st.d, 6), step: fnum(st.step, 1), snap: fnum(st.snap, 0.5) };
+  w.clips = flist(w.clips).filter(c => okId(c.audioId)).map(c => ({ id: okId(c.id) ? c.id : uid(), audioId: c.audioId, name: fstr(c.name, 100), at: fnum(c.at, 0), from: fnum(c.from, 0), len: fnum(c.len, 0) }));
+  if (!okId(w.audioId)) delete w.audioId; w.audioName = fstr(w.audioName, 100);
   if (w.audioId && !w.clips.length) w.clips.push({id:uid(), audioId:w.audioId, name:(w.audioName || "曲").replace(/\.[^.]+$/, ""), at:0, from:0, len:0});   // 前の形（曲1本）から移す
   delete w.audioId; delete w.audioName;
   if (!w.forms.length) w.forms.push({id:uid(), name:"", start:0, len:8, pos:{}, note:""});
@@ -478,8 +502,9 @@ function fetchAudio(aid){
       if (!meta || parts.length !== meta.n) throw new Error("曲のデータが足りません");
       const total = parts.reduce((t, b) => t + b.length, 0), u = new Uint8Array(Math.floor(total * 3 / 4) + 4); let o = 0;
       parts.forEach(b64 => { const bin = atob(b64); for (let i = 0; i < bin.length; i++) u[o++] = bin.charCodeAt(i); });
-      const bytes = u.slice(0, o); saveLocalAudio(aid, bytes, meta.type);
-      return await decode(aid, bytes.buffer.slice(0), new Blob([bytes], {type: meta.type || "audio/mpeg"}));
+      const ty = /^audio\/[\w.+-]+$/.test(String(meta.type || "")) ? meta.type : "audio/mpeg";   /* 曲として以外に使われないように */
+      const bytes = u.slice(0, o); saveLocalAudio(aid, bytes, ty);
+      return await decode(aid, bytes.buffer.slice(0), new Blob([bytes], {type: ty}));
     } finally { delete loading[aid]; }
   })();
 }
@@ -1009,7 +1034,7 @@ $("pNew").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isCompo
 
 /* ================= 一覧 ================= */
 const ago = t => new Date(t).toLocaleDateString("ja-JP");
-const li = ([id, w]) => `<li data-w="${id}"><span class="t"><b>${esc(w.name || "名前なし")}</b><small>${w.people || 0}人・${w.forms || 0}フォーメーション・${ago(w.updated || 0)}${user && w.owner === user.uid ? "" : "・" + esc(w.ownerName || "")}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></li>`;
+const li = ([id, w]) => `<li data-w="${esc(id)}"><span class="t"><b>${esc(w.name || "名前なし")}</b><small>${fnum(w.people, 0)}人・${fnum(w.forms, 0)}フォーメーション・${ago(w.updated || 0)}${user && w.owner === user.uid ? "" : "・" + esc(w.ownerName || "")}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></li>`;
 let indexLoaded = false;
 function showList(){
   $("loading").hidden = indexLoaded;
@@ -1035,10 +1060,10 @@ async function openWork(id){
   let w = null, off = false;
   try { w = fb ? (await withTimeout(fb.get(fb.ref(db, `formations/works/${id}`)), 6000)).val() : null; if (!fb) throw 0; }
   catch(e){ console.warn(e); w = cache.get("w." + id); off = !!w; }
-  if (w) cache.work(w);
+  if (w) { w = fixWork(w, id); cache.work(w); }   // 整えてから控えに残す（中の id ではなく保存場所の ID で）
   if (off) toast("電波が弱いので、この端末の控えを開いています");
   if (!w) { toast("この作品は見つかりませんでした"); goList(); return; }
-  W = fixWork(w); undoStack = []; $("undo").disabled = true; dirty = false;
+  W = w; undoStack = []; $("undo").disabled = true; dirty = false;
   me = store.get("formation.me." + W.id); if (!W.dancers.some(p => p.id === me)) me = "";
   selF = sortedForms()[0].id; beat = sortedForms()[0].start; markMode = false; picked.clear(); lasso = null; $("tMark").classList.remove("on");
   $("vList").hidden = true; $("vEdit").hidden = false; tl.scrollLeft = 0;
@@ -1239,7 +1264,7 @@ window.addEventListener("resize", () => { if (W && !$("vEdit").hidden) renderSta
 $("back").onclick = goList;
 
 /* ================= 起動 ================= */
-{ const c = cache.get("index"); if (c) { index = c; indexLoaded = true; } }
+{ const c = cache.get("index"); if (c) { index = fixIndex(c); indexLoaded = true; } }
 showList();
 if (new URLSearchParams(location.search).get("w")) { $("vList").hidden = true; toast("読み込んでいます…"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -1256,7 +1281,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
     let first = true;
     am.onAuthStateChanged(auth, u => { user = u; if (W) renderAll(); else showList();
       if (first) { first = false; const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); } });
-    dbm.onValue(dbm.ref(db, "formations/index"), snap => { index = snap.val() || {}; indexLoaded = true; cache.set("index", index); if (!W) showList(); },
+    dbm.onValue(dbm.ref(db, "formations/index"), snap => { index = fixIndex(snap.val()); indexLoaded = true; cache.set("index", index); if (!W) showList(); },
       err => { console.error(err); if (indexLoaded) return; indexLoaded = true; $("loading").hidden = false; $("loading").textContent = "一覧を読み込めませんでした。時間をおいて開き直してください。"; });
   } catch(e){ console.error(e);
     if (indexLoaded) { showList(); const id = new URLSearchParams(location.search).get("w"); if (id) openWork(id); }
