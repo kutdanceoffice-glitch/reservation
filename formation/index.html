@@ -7,7 +7,7 @@
 (function(){ if (window.top === window.self) return; var same = false; try { same = window.top.location.origin === location.origin; } catch (e) { same = false; } if (!same) { document.documentElement.style.display = "none"; try { window.top.location.href = location.href; } catch (e) {} } })();
 </script>
 <title>フォーメーション</title>
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#F7F7F6">
 <script>
 /* 画面の色：Hub のマイメニューの設定（localStorage の dkTheme：auto / light / dark、ないときは auto）に合わせる */
 (function(){
@@ -15,7 +15,7 @@
   function apply(){ var t = "auto"; try { t = localStorage.getItem("dkTheme") || "auto"; } catch(e){}
     var dark = t === "dark" || (t !== "light" && mq.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#000000" : "#FFFFFF";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#121212" : "#F7F7F6";
     document.dispatchEvent(new Event("dkthemechange")); }
   apply(); mq.addEventListener("change", apply);
   window.addEventListener("storage", function(e){ if (e.key === "dkTheme" || e.key === null) apply(); });
@@ -23,15 +23,15 @@
 </script>
 <style>
 :root{
-  --bg:#FFFFFF; --field:#F4F4F4; --ink:#383838; --muted:#6B6B6B; --line:#E3E3E3; --line2:#CFCFCF;
-  --accent:#111111; --accent-ink:#FFFFFF; --stage:#FAFAFA; --grid:#E6E6E6; --grid2:#D2D2D2;
-  --block:#E8E8E8; --block-sel:#111111; --block-sel-ink:#FFFFFF; --wave:#C8C8C8; --ghost:#BDBDBD;
+  --bg:#F7F7F6; --field:#EDEDEC; --ink:#454545; --muted:#787878; --line:#E0E0DF; --line2:#CDCDCB;
+  --accent:#3A3A3A; --accent-ink:#F4F4F3; --stage:#FBFBFA; --grid:#E4E4E2; --grid2:#D0D0CE;
+  --block:#E6E6E4; --block-sel:#3A3A3A; --block-sel-ink:#F4F4F3; --wave:#C6C6C4; --ghost:#BDBDBB; --dot-ink:#F4F4F3;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg:#000000; --field:#161616; --ink:#CCCCCC; --muted:#8F8F8F; --line:#262626; --line2:#3A3A3A;
-  --accent:#F2F2F2; --accent-ink:#000000; --stage:#0B0B0B; --grid:#1E1E1E; --grid2:#333333;
-  --block:#222222; --block-sel:#F2F2F2; --block-sel-ink:#000000; --wave:#3C3C3C; --ghost:#4A4A4A;
+  --bg:#121212; --field:#1C1C1C; --ink:#B9B9B9; --muted:#999999; --line:#2A2A2A; --line2:#3C3C3C;
+  --accent:#C4C4C4; --accent-ink:#161616; --stage:#171717; --grid:#262626; --grid2:#383838;
+  --block:#2A2A2A; --block-sel:#C4C4C4; --block-sel-ink:#161616; --wave:#444444; --ghost:#4E4E4E; --dot-ink:#E8E8E6;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -339,7 +339,7 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
   <div class="sb">
     <p class="note" id="recNote">画面を閉じたり、ほかのアプリに切り替えたりしないでください。</p>
     <div class="prog"><i id="recBar"></i></div>
-    <canvas id="recCanvas" width="1280" height="720" style="width:100%;border-radius:8px;background:#000"></canvas>
+    <canvas id="recCanvas" width="1280" height="720" style="width:100%;border-radius:8px;background:#121212"></canvas>
     <div class="foot" style="padding:16px 0 0;border:0">
       <button class="btn" id="recCancel">やめる</button>
       <button class="btn pri" id="recSave" hidden>保存</button>
@@ -699,7 +699,7 @@ function renderStage(){
     const pg = el("g", {"data-id": p.id, transform:`translate(${M(x)} ${-y})`, style: editable ? "cursor:grab" : ""}, g);
     if (editable && picked.has(p.id)) el("circle", {r:0.5, fill:"none", stroke:"var(--accent)", "stroke-width":0.08}, pg);
     el("circle", {r: mine ? 0.4 : 0.34, fill, stroke: dragId === p.id ? "var(--ink)" : "none", "stroke-width":0.05}, pg);
-    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": fsz(dn(p)), "font-weight":700, fill: mine ? "var(--accent-ink)" : "#FFFFFF"}, pg); t.textContent = inDot(dn(p));
+    const t = el("text", {y:0.11, "text-anchor":"middle", "font-size": fsz(dn(p)), "font-weight":700, fill: mine ? "var(--accent-ink)" : "var(--dot-ink)"}, pg); t.textContent = inDot(dn(p));
     if (dn(p).length > 3) { const t2 = el("text", {y:0.66, "text-anchor":"middle", "font-size":0.24, fill:"var(--ink)", stroke:"var(--stage)", "stroke-width":0.06, "paint-order":"stroke"}, pg); t2.textContent = dn(p).slice(0, 8); }
   });
   if (lasso) { const x1 = M(lasso[0]), y1 = lasso[1], x2 = M(lasso[2]), y2 = lasso[3]; el("rect", {x:Math.min(x1,x2), y:-Math.max(y1,y2), width:Math.abs(x2-x1), height:Math.abs(y2-y1), fill:"var(--ink)", "fill-opacity":0.08, stroke:"var(--ink)", "stroke-width":0.03, "stroke-dasharray":"0.1 0.08"}, g); }
@@ -1207,7 +1207,7 @@ $("copyWork").onclick = async () => { if (needLogin()) return;
 
 /* ================= 動画の書き出し ================= */
 // 動画はいつもダークの色で描く
-const VC = { bg:"#000000", stage:"#0B0B0B", grid:"#1E1E1E", grid2:"#333333", line:"#3A3A3A", muted:"#8F8F8F", ink:"#CCCCCC", accent:"#F2F2F2", accentInk:"#000000", ghost:"#4A4A4A" };
+const VC = { bg:"#121212", stage:"#171717", grid:"#262626", grid2:"#383838", line:"#3C3C3C", muted:"#999999", ink:"#B9B9B9", accent:"#C4C4C4", accentInk:"#161616", ghost:"#4E4E4E", dotInk:"#E8E8E6" };
 function drawFrame(cx, b){
   const Wd = cx.canvas.width, Ht = cx.canvas.height, TOP = 96;
   const {w, d, step} = W.stage;
@@ -1244,7 +1244,7 @@ function drawFrame(cx, b){
     const mine = meOn && p.id === me;
     cx.fillStyle = !meOn ? p.color : mine ? VC.accent : VC.ghost;
     cx.beginPath(); cx.arc(x, -y, mine ? 0.4 : 0.34, 0, Math.PI * 2); cx.fill();
-    txt(inDot(dn(p)), x, -y + 0.01, fsz(dn(p)), "center", mine ? VC.accentInk : "#FFFFFF", 700);
+    txt(inDot(dn(p)), x, -y + 0.01, fsz(dn(p)), "center", mine ? VC.accentInk : VC.dotInk, 700);
     if (dn(p).length > 3) txt(dn(p).slice(0, 8), x, -y + 0.58, 0.24, "center", VC.ink, 400, VC.stage);
   });
 }
