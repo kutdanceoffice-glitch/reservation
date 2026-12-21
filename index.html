@@ -422,8 +422,6 @@ function weekStart(){ const b = mondayOf(new Date()); b.setDate(b.getDate() + we
 function lastBookable(){ const t = new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate() + MAX_DAYS); const o = parseDate(OPEN_UNTIL); return o > t ? o : t; }
 /** 部員が見られる週の数（今週から何週先まで） */
 function maxWeeks(){ return Math.max(2, Math.round((mondayOf(lastBookable()) - mondayOf(new Date())) / (7*864e5))); }
-// 冬休みのあいだは、開くと 1/7 の週から見せる
-if (dateStr(new Date()) < BOOK_FROM) weekOffset = Math.round((mondayOf(parseDate(BOOK_FROM)) - mondayOf(new Date())) / (7*864e5));
 const weekLimit = () => isAdmin() ? Math.max(7, maxWeeks()) : maxWeeks();
 /** その日の練習時間が終わっているか */
 function dayOver(ds){ const today = dateStr(new Date()), ts = timesOf(ds); return ds < today || (ds === today && (!ts.length || nowMin() >= tMin(ts[ts.length-1]) + 30)); }
@@ -443,8 +441,8 @@ function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false
 
 /** その週に表に出す日（月〜日のうち、平日と特別な日） */
 function weekDays(off){ const b = mondayOf(new Date()); b.setDate(b.getDate() + off*7); const out = []; for (let i = 0; i < 7; i++) { const d = new Date(b); d.setDate(d.getDate()+i); const ds = dateStr(d); if (dayShown(ds)) out.push(ds); } return out; }
-/** 最初に出す週：今週の使える日が全部終わっていたら次の週 */
-const firstWeek = () => weekDays(0).every(ds => dayOver(ds) || !timesOf(ds).length) ? 1 : 0;
+/** 最初に出す週：予約できる日がある最初の週（冬休みのあいだは 1/7 の週） */
+const firstWeek = () => { for (let w = 0; w < weekLimit(); w++) if (weekDays(w).some(ds => !dayOver(ds) && timesOf(ds).length)) return w; return 0; };
 weekOffset = firstWeek();
 // Instagram などアプリの中のブラウザ（LINEは自動で開き直す）
 if (/Instagram|FBAN|FBAV|Twitter|TikTok/i.test(navigator.userAgent || "")) $("inapp").hidden = false;
