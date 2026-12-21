@@ -366,7 +366,7 @@ function timesOf(ds){
 }
 // 冬休みは予約できない。学校が始まる 1/7 から部会（1/18）まで開ける。部会のあとは D-kuts Hub で予約する
 const BREAK_FROM = "2026-12-21", BOOK_FROM = "2027-01-07", BOOK_TO = "2027-01-18";
-const closedReason = ds => (SPECIAL[ds] && SPECIAL[ds].closed) || (ds >= BREAK_FROM && ds < BOOK_FROM ? "冬休み（1/7から予約できます）" : ds > BOOK_TO ? "1/19からは D-kuts Hub で予約" : "");
+const closedReason = ds => (SPECIAL[ds] && SPECIAL[ds].closed) || (ds >= BREAK_FROM && ds < BOOK_FROM ? "冬休み（1/7から予約できます）" : ds > BOOK_TO && !EMBED ? "1/19からは D-kuts Hub で予約" : "");
 /** 表に出す日か（平日と、特別な日） */
 const dayShown = ds => { const wd = parseDate(ds).getDay(); return (wd >= 1 && wd <= 5) || !!SPECIAL[ds]; };
 const MAX_DAYS = 14;               // ふだんは何日先まで予約できるか
@@ -387,6 +387,9 @@ const CREW = {
 // ログインは運営アプリのログイン（同じ Google ログイン）を使う。ここのログインボタンはアプリのログインを呼ぶ。
 const EMBED = /[?&]embed=1/.test(location.search) && window.parent !== window;
 if (EMBED) document.documentElement.classList.add("embed");
+// 部会（1/18）のあとは Hub の中で予約する（本人 12/21）。このサイトを直接開いたら Hub の通路予約へ
+const HUB_RESERVE = "https://kutdanceoffice-glitch.github.io/app/?page=reserve";
+if (!EMBED && !/[?&]keep=1/.test(location.search) && (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`; })() > BOOK_TO) location.replace(HUB_RESERVE);
 
 /* ============ 状態 ============ */
 let fb = null;               // Firebase の関数
@@ -397,7 +400,11 @@ let weekOffset = 0, dayTab = null, lastPick = null;
 const selected = new Map();  // "date|slot" -> {date,slot}
 const $ = id => document.getElementById(id);
 /** 表に出す予約者名（Googleの名前。名前が無いアカウントはメールを出さずに「名前なし」） */
-const myName = () => ((user && user.displayName) || "名前なし").trim().slice(0, 40);
+// Hub の中では Hub の名前（ニックネーム、なければ本名）。メールでログインした人は Google の名前がないため
+const hubName = () => { if (!EMBED) return ""; try { return (window.parent.hubMyName && window.parent.hubMyName()) || ""; } catch (e) { return ""; } };
+const myName = () => (hubName() || (user && user.displayName) || "名前なし").trim().slice(0, 40);
+/** 記録に残すメール（メールでログインした人は uid が "mail:アドレス"） */
+const myEmail = () => (user && (user.email || (String(user.uid).startsWith("mail:") ? String(user.uid).slice(5) : ""))) || "";
 const isAdmin = () => !!(user && user.email === OFFICIAL && user.emailVerified);
 const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set(k,v){ try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -717,7 +724,7 @@ $("bookingform").addEventListener("submit", async e => {
 function addLog(updates, action, list, team, person){
   const key = fb.push(fb.ref(db, "logs")).key;
   updates[`logs/${key}`] = {
-    at: fb.serverTimestamp(), uid: user.uid, name: user.displayName || "", email: user.email || "",
+    at: fb.serverTimestamp(), uid: user.uid, name: myName(), email: myEmail(),
     action, team: team || "", person: person || "",
     items: groupSelected(list).join(" / ")
   };
@@ -807,7 +814,7 @@ $("crewForm").addEventListener("submit", async e => {
   }
   if (!list.length) { $("crewMsg").textContent = "入れる枠がありませんでした（すでに入っています）。"; return; }
   const key = fb.push(fb.ref(db, "logs")).key;
-  updates[`logs/${key}`] = { at: fb.serverTimestamp(), uid: user.uid, name: user.displayName || "", email: user.email || "", action: "クルー枠（まとめて）", team: "クルー", person: "", items: `${from}〜${to}（${list.length}枠）` };
+  updates[`logs/${key}`] = { at: fb.serverTimestamp(), uid: user.uid, name: myName(), email: myEmail(), action: "クルー枠（まとめて）", team: "クルー", person: "", items: `${from}〜${to}（${list.length}枠）` };
   try {
     await fb.update(fb.ref(db), updates);
     $("crewMsg").textContent = `${list.length}枠を入れました。` + (skipped.length ? `すでに予約があったので飛ばした枠：${skipped.length}枠` : "");
