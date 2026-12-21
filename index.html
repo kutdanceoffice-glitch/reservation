@@ -8,8 +8,19 @@
 <meta property="og:title" content="D-kuts 通路予約">
 <meta property="og:description" content="手前・真ん中・奥の空き状況を見て、そのまま予約できます。">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
+<script>
+/* 画面の色：Hub のマイメニューの設定（localStorage の dkTheme：auto / light / dark、ないときは auto）に合わせる（本人 12/21） */
+(function(){
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(){ var t = "auto"; try { t = localStorage.getItem("dkTheme") || "auto"; } catch(e){}
+    var dark = t === "dark" || (t !== "light" && mq.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#000000" : "#ffffff"; }
+  apply(); mq.addEventListener("change", apply);
+  window.addEventListener("storage", function(e){ if (e.key === "dkTheme" || e.key === null) apply(); });
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23252c44'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
 <script>
 // LINEのブラウザではGoogleログインができないので、ふつうのブラウザで開き直す
@@ -40,20 +51,18 @@
   --row:46px;
   color-scheme: light;
 }
-/* ===== ダーク ===== */
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#000000; --surface:#000000; --raise:#121212; --ink:#cccccc; --muted:#8f8f8f; --faint:#5c5c5c; --line:#262626;
-    --free:#000000; --free-line:#4a4a4a; --free-ink:#8a8a8a;
-    --taken:#222222; --taken-ink:#cccccc; --crew:#2c2c2c;
-    --accent:#6f97ff; --mine:#6f97ff; --mine-ink:#000000;
-    --sel:#111a33; --sel-line:#6f97ff; --sel-ink:#b8c9ff;
-    --today:#141414; --tag:#2e2e2e; --tag-ink:#d0d0d0;
-    --danger:#cccccc; --danger-soft:#1a1a1a; --ok:#2a2a2a; --ok-ink:#d6d6d6;
-    --primary:#2a2a2a; --primary-ink:#dcdcdc; --primary-line:#5a5a5a;
-    --dialog:#161616; --field:#202020;
-    color-scheme: dark;
-  }
+/* ===== ダーク（Hub の「画面の色」か、端末の設定。決めるのは head の script） ===== */
+:root[data-theme="dark"]{
+  --bg:#000000; --surface:#000000; --raise:#121212; --ink:#cccccc; --muted:#8f8f8f; --faint:#5c5c5c; --line:#262626;
+  --free:#000000; --free-line:#4a4a4a; --free-ink:#8a8a8a;
+  --taken:#222222; --taken-ink:#cccccc; --crew:#2c2c2c;
+  --accent:#6f97ff; --mine:#6f97ff; --mine-ink:#000000;
+  --sel:#111a33; --sel-line:#6f97ff; --sel-ink:#b8c9ff;
+  --today:#141414; --tag:#2e2e2e; --tag-ink:#d0d0d0;
+  --danger:#cccccc; --danger-soft:#1a1a1a; --ok:#2a2a2a; --ok-ink:#d6d6d6;
+  --primary:#2a2a2a; --primary-ink:#dcdcdc; --primary-line:#5a5a5a;
+  --dialog:#161616; --field:#202020;
+  color-scheme: dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -171,6 +180,13 @@ button{cursor:pointer}
 .list li:first-child{border-top:0}
 .list .when{font-family:var(--num);font-size:1.15rem;font-weight:600}
 .muted{color:var(--muted)}
+/* クルーの時間（公式メニュー） */
+.crew-add{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.crew-add .crew-nm{grid-column:1 / -2}
+.crew-add .crew-go{align-self:end}
+.crew-put{display:grid;gap:8px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.crew-put b{font-size:.88rem}
+@media (max-width:520px){ .crew-add{grid-template-columns:repeat(2,minmax(0,1fr))} .crew-add .crew-nm{grid-column:1 / -1} .crew-add .crew-go{grid-column:1 / -1} }
 .log{font-size:.82rem;max-height:420px;overflow:auto}
 .log li{display:block}
 details{border-top:1px solid var(--line);padding:10px 0}
@@ -277,11 +293,22 @@ input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:11
     </form>
   </details>
   <details>
-    <summary>クルーの固定枠を入れる</summary>
-    <form id="crewForm" style="margin-top:10px">
-      <label>この日から<input type="date" id="crewFrom" value="2026-11-09"></label>
-      <label>この日まで<input type="date" id="crewTo" value="2026-12-18"></label>
-      <div class="actions"><button class="btn primary" type="submit">固定枠を入れる</button></div>
+    <summary>クルーの時間</summary>
+    <ul class="list" id="crewList" style="margin-top:6px"></ul>
+    <form id="crewAdd" class="crew-add">
+      <label>曜日<select id="crWd"></select></label>
+      <label>始まり<select id="crFrom"></select></label>
+      <label>終わり<select id="crTo"></select></label>
+      <label>場所<select id="crRoom"></select></label>
+      <label class="crew-nm">クルー<input id="crName" maxlength="40" list="crTeams" autocomplete="off"></label>
+      <datalist id="crTeams"></datalist>
+      <div class="actions crew-go"><button class="btn primary" type="submit">足す</button></div>
+    </form>
+    <form id="crewForm" class="crew-put">
+      <b>この時間で、期間中の平日にクルーの枠を入れる</b>
+      <label>この日から<input type="date" id="crewFrom"></label>
+      <label>この日まで<input type="date" id="crewTo"></label>
+      <div class="actions"><button class="btn primary" type="submit">クルーの枠を入れる</button></div>
       <p class="note" id="crewMsg"></p>
     </form>
   </details>
@@ -377,6 +404,7 @@ const OPEN_UNTIL = "2027-01-18";   // この日までは、14日より先でも�
 const HOLIDAYS = { "2026-11-03":"文化の日", "2026-11-23":"勤労感謝の日", "2027-01-11":"成人の日", "2027-02-11":"建国記念の日", "2027-02-23":"天皇誕生日", "2027-03-22":"振替休日" };
 const DEFAULT_TEAMS = ["hiphop","ガールズ","ナムジャ","ブレイク","ヨジャ","riizefame","AURA","NCTシズニ","cRage 4's","Lazy Boys","FLEUR","Money","Soror³","NEEDS","One more time"];
 // クルーの鏡前使用スケジュール（クリスマスイベント用）。ブレイクは広さが要るので真ん中。曜日(1=月)→ [時, 場所の番号(0手前 1真ん中 2奥), クルー]
+// 12/21 から公式メニューの「クルーの時間」で決める（config/crew）。これは、まだ一度も保存していないときの最初の中身
 const CREW = {
   1:[[18,0,"hiphop"],[19,0,"hiphop"],[19,2,"ナムジャ"],[20,1,"ブレイク"],[21,1,"ブレイク"]],
   2:[[18,0,"ガールズ"],[19,0,"ガールズ"],[20,0,"hiphop"],[21,0,"hiphop"]],
@@ -800,22 +828,74 @@ $("dayUnblock").onclick = async () => {
   addLog(updates, "使用不可を外す", keys.map(k => ({date: ds, slot: k})), "", "公式");
   try { await fb.update(fb.ref(db), updates); toast(`${keys.length}枠の使用不可を外しました`); } catch (err) { console.error(err); alert("できませんでした。"); }
 };
+/* ============ クルーの時間（本人 12/21：コードに決め打ちだったのを、公式メニューで足す・消すできるように。保存は config/crew） ============ */
+// まだ一度も保存していないときは、前の決め打ち（CREW）を同じ形にして出す。続いている時間はまとめる
+const CREW_DEFAULT = (() => { const out = [];
+  Object.keys(CREW).forEach(wd => CREW[wd].forEach(([h, room, crew]) => {
+    const last = out.find(r => r.wd === +wd && r.room === room && r.crew === crew && r.to === `${pad(h)}00`);
+    if (last) last.to = `${pad(h+1)}00`; else out.push({ wd: +wd, from: `${pad(h)}00`, to: `${pad(h+1)}00`, room, crew });
+  }));
+  return out; })();
+let crewRows = null;   // null＝まだ保存がない（前の決め打ちを使う）
+const plus30 = t => { let h = Number(t.slice(0,2)), m = Number(t.slice(2)) + 30; if (m >= 60) { h++; m -= 60; } return pad(h) + pad(m); };
+const okCrew = r => !!r && [1,2,3,4,5].includes(r.wd) && /^\d{4}$/.test(r.from) && /^\d{4}$/.test(r.to) && r.from < r.to && [0,1,2].includes(r.room) && typeof r.crew === "string" && !!r.crew.trim();
+const crewList = () => (crewRows || CREW_DEFAULT).filter(okCrew).slice().sort((a, b) => a.wd - b.wd || a.from.localeCompare(b.from) || a.room - b.room);
+const crewKey = r => [r.wd, r.from, r.to, r.room, r.crew].join("|");
+const crewText = r => `${WD[r.wd]} ${timeLabel(r.from)}〜${timeLabel(r.to)} ${ROOMS[r.room]} ${r.crew}`;
+function renderCrew(){
+  const L = crewList();
+  $("crewList").innerHTML = L.length ? L.map(r => `<li><span>${WD[r.wd]}　<span class="when">${timeLabel(r.from)}〜${timeLabel(r.to)}</span>　${esc(ROOMS[r.room])}　<b>${esc(r.crew)}</b></span><button type="button" class="btn small" data-crdel="${esc(crewKey(r))}">消す</button></li>`).join("") : `<li class="muted">まだありません</li>`;
+}
+(function crewInit(){
+  $("crWd").innerHTML = [1,2,3,4,5].map(w => `<option value="${w}">${WD[w]}</option>`).join("");
+  $("crFrom").innerHTML = WEEKDAY_TIMES.map(t => `<option value="${t}">${timeLabel(t)}</option>`).join("");
+  $("crTo").innerHTML = WEEKDAY_TIMES.map(t => `<option value="${plus30(t)}">${timeLabel(plus30(t))}</option>`).join("");
+  $("crTo").value = plus30(plus30(WEEKDAY_TIMES[0]));
+  $("crRoom").innerHTML = ROOMS.map((r, i) => `<option value="${i}">${esc(r)}</option>`).join("");
+  const t = new Date(); $("crewFrom").value = dateStr(t); t.setDate(t.getDate() + 27); $("crewTo").value = dateStr(t);
+  renderCrew();
+})();
+async function saveCrew(list, action, items){
+  const updates = { "config/crew": { v: 1, rows: list.map(r => ({ wd: r.wd, from: r.from, to: r.to, room: r.room, crew: r.crew })) } };
+  const key = fb.push(fb.ref(db, "logs")).key;
+  updates[`logs/${key}`] = { at: fb.serverTimestamp(), uid: user.uid, name: myName(), email: myEmail(), action, team: "クルー", person: "", items };
+  try { await fb.update(fb.ref(db), updates); toast("保存しました"); return true; } catch (err) { console.error(err); alert("保存できませんでした。"); return false; }
+}
+$("crewAdd").addEventListener("submit", async e => {
+  e.preventDefault();
+  const r = { wd: Number($("crWd").value), from: $("crFrom").value, to: $("crTo").value, room: Number($("crRoom").value), crew: $("crName").value.trim().slice(0, 40) };
+  if (!r.crew) { alert("クルーの名前を入れてください。"); return; }
+  if (r.from >= r.to) { alert("終わりは始まりより後にしてください。"); return; }
+  const L = crewList(), clash = L.find(x => x.wd === r.wd && x.room === r.room && x.from < r.to && r.from < x.to);
+  if (clash) { alert(`${crewText(clash)} と重なっています。`); return; }
+  if (await saveCrew(L.concat([r]), "クルーの時間を足す", crewText(r))) $("crName").value = "";
+});
+$("crewList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-crdel]"); if (!b) return;
+  const L = crewList(), r = L.find(x => crewKey(x) === b.getAttribute("data-crdel")); if (!r) return;
+  if (!confirm(`${crewText(r)} を消しますか？（もう入れた枠はそのままです）`)) return;
+  await saveCrew(L.filter(x => x !== r), "クルーの時間を消す", crewText(r));
+});
 $("crewForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const from = $("crewFrom").value, to = $("crewTo").value;
+  const from = $("crewFrom").value, to = $("crewTo").value, L = crewList();
   if (!from || !to || from > to) { alert("期間を正しく入れてください。"); return; }
-  if (!confirm(`${from} 〜 ${to} の平日に、クルーの固定枠を入れますか？`)) return;
+  if (!L.length) { alert("先にクルーの時間を足してください。"); return; }
+  if (!confirm(`${from} 〜 ${to} の平日に、クルーの枠を入れますか？`)) return;
   const updates = {}, list = [], skipped = [];
   for (let d = parseDate(from); dateStr(d) <= to; d.setDate(d.getDate()+1)) {
-    const ds = dateStr(d), rows = CREW[d.getDay()]; if (!rows) continue;
-    rows.forEach(([h, room, crew]) => ["00","30"].forEach(m => {
-      const k = slotKey(room, `${h}${m}`);
-      if (bookings[ds] && bookings[ds][k]) { skipped.push(k); return; }
-      updates[`bookings/${ds}/${k}`] = { team: crew, person: "クルー", uid: user.uid, kind: "crew", createdAt: fb.serverTimestamp() };
-      list.push({date: ds, slot: k});
-    }));
+    const ds = dateStr(d), ts = timesOf(ds);
+    L.filter(r => r.wd === d.getDay()).forEach(r => {
+      for (let t = r.from; t < r.to; t = plus30(t)) {
+        if (!ts.includes(t) || isPast(ds, t)) continue;   /* 使えない日（冬休み・テストなど）と、過ぎた時間には入れない */
+        const k = slotKey(r.room, t);
+        if (bookings[ds] && bookings[ds][k]) { skipped.push(k); continue; }
+        updates[`bookings/${ds}/${k}`] = { team: r.crew, person: "クルー", uid: user.uid, kind: "crew", createdAt: fb.serverTimestamp() };
+        list.push({date: ds, slot: k});
+      }
+    });
   }
-  if (!list.length) { $("crewMsg").textContent = "入れる枠がありませんでした（すでに入っています）。"; return; }
+  if (!list.length) { $("crewMsg").textContent = "入れる枠がありませんでした（すでに入っているか、使えない日です）。"; return; }
   const key = fb.push(fb.ref(db, "logs")).key;
   updates[`logs/${key}`] = { at: fb.serverTimestamp(), uid: user.uid, name: myName(), email: myEmail(), action: "クルー枠（まとめて）", team: "クルー", person: "", items: `${from}〜${to}（${list.length}枠）` };
   try {
@@ -862,6 +942,13 @@ try {
   dbm.onValue(dbm.ref(db, "config/teams"), snap => {
     const v = snap.val(); teams = Array.isArray(v) && v.length ? v : DEFAULT_TEAMS.slice();
     $("teamsText").value = teams.join("\n");
+    $("crTeams").innerHTML = teams.map(t => `<option value="${esc(t)}">`).join("");
+  });
+  // クルーの時間（公式メニュー）。まだ保存がなければ前の決め打ちを出す
+  dbm.onValue(dbm.ref(db, "config/crew"), snap => {
+    const v = snap.val();
+    crewRows = v && v.v ? (Array.isArray(v.rows) ? v.rows : Object.values(v.rows || {})).filter(Boolean).map(r => ({ wd: Number(r.wd), from: String(r.from || ""), to: String(r.to || ""), room: Number(r.room), crew: String(r.crew || "").slice(0, 40) })) : null;
+    renderCrew();
   });
   // つながっているか（一度つながったあとに切れたら知らせる）
   let wasOnline = false;
