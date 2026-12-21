@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>フォーメーション</title>
+<meta name="theme-color" content="#FFFFFF">
+<script>
+/* 画面の色：Hub のマイメニューの設定（localStorage の dkTheme：auto / light / dark、ないときは auto）に合わせる */
+(function(){
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(){ var t = "auto"; try { t = localStorage.getItem("dkTheme") || "auto"; } catch(e){}
+    var dark = t === "dark" || (t !== "light" && mq.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#000000" : "#FFFFFF";
+    document.dispatchEvent(new Event("dkthemechange")); }
+  apply(); mq.addEventListener("change", apply);
+  window.addEventListener("storage", function(e){ if (e.key === "dkTheme" || e.key === null) apply(); });
+})();
+</script>
 <style>
 :root{
   --bg:#FFFFFF; --field:#F4F4F4; --ink:#383838; --muted:#6B6B6B; --line:#E3E3E3; --line2:#CFCFCF;
@@ -11,12 +25,12 @@
   --block:#E8E8E8; --block-sel:#111111; --block-sel-ink:#FFFFFF; --wave:#C8C8C8; --ghost:#BDBDBD;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-theme="dark"]{
   --bg:#000000; --field:#161616; --ink:#CCCCCC; --muted:#8F8F8F; --line:#262626; --line2:#3A3A3A;
   --accent:#F2F2F2; --accent-ink:#000000; --stage:#0B0B0B; --grid:#1E1E1E; --grid2:#333333;
   --block:#222222; --block-sel:#F2F2F2; --block-sel-ink:#000000; --wave:#3C3C3C; --ghost:#4A4A4A;
   color-scheme:dark;
-}}
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;font-size:16px;line-height:1.5}
@@ -1290,7 +1304,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-num]
   const i = $(b.parentNode.dataset.num), d = b === b.parentNode.firstElementChild ? -0.5 : 0.5;
   i.value = Math.max(+i.min, Math.min(+i.max, (parseFloat(i.value) || 0) + d)); i.dispatchEvent(new Event("change")); });
 let tt; function toast(m){ let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (W && !$("vEdit").hidden) renderAll(); });
+document.addEventListener("dkthemechange", () => { if (W && !$("vEdit").hidden) renderAll(); });
 window.addEventListener("resize", () => { if (W && !$("vEdit").hidden) renderStage(); });
 $("back").onclick = goList;
 
