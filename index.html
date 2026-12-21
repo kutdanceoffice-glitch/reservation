@@ -11,7 +11,7 @@
 <meta property="og:title" content="D-kuts 通路予約">
 <meta property="og:description" content="手前・真ん中・奥の空き状況を見て、そのまま予約できます。">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F7F7F6">
 <script>
 /* 画面の色：Hub のマイメニューの設定（localStorage の dkTheme：auto / light / dark、ないときは auto）に合わせる（本人 12/21） */
 (function(){
@@ -19,7 +19,7 @@
   function apply(){ var t = "auto"; try { t = localStorage.getItem("dkTheme") || "auto"; } catch(e){}
     var dark = t === "dark" || (t !== "light" && mq.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#000000" : "#ffffff"; }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#121212" : "#F7F7F6"; }
   apply(); mq.addEventListener("change", apply);
   window.addEventListener("storage", function(e){ if (e.key === "dkTheme" || e.key === null) apply(); });
 })();
@@ -38,17 +38,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ===== 色と文字（ライト） ===== */
+/* ===== 色と文字（ライト）。真っ白・真っ黒は使わず、Hub・立ち位置と同じ自然な色味に（本人 12/21） ===== */
 :root{
-  --bg:#ffffff; --surface:#ffffff; --raise:#f4f4f4; --ink:#383838; --muted:#6b6b6b; --faint:#a6a6a6; --line:#e3e3e3;
-  --free:#ffffff; --free-line:#c4c4c4; --free-ink:#8c8c8c;
-  --taken:#e9e9e9; --taken-ink:#383838; --crew:#dcdcdc;
-  --accent:#2457e6; --mine:#2457e6; --mine-ink:#ffffff;
+  --bg:#F7F7F6; --surface:#F7F7F6; --raise:#EDEDEC; --ink:#383838; --muted:#6b6b6b; --faint:#a6a6a6; --line:#E0E0DF;
+  --free:#F7F7F6; --free-line:#c4c4c4; --free-ink:#8c8c8c;
+  --taken:#E1E1E0; --taken-ink:#383838; --crew:#D4D4D3;
+  --accent:#2457e6; --mine:#2457e6; --mine-ink:#F4F4F3;
   --sel:#eaf0ff; --sel-line:#2457e6; --sel-ink:#1a42b3;
-  --today:#f3f3f3; --tag:#e2e2e2; --tag-ink:#383838;
-  --danger:#383838; --danger-soft:#f3f3f3; --ok:#e8e8e8; --ok-ink:#383838;
-  --primary:#e8e8e8; --primary-ink:#2e2e2e; --primary-line:#bdbdbd;
-  --dialog:#ffffff; --field:#f4f4f4;
+  --today:#EBEBEA; --tag:#DADAD9; --tag-ink:#383838;
+  --danger:#383838; --danger-soft:#EBEBEA; --ok:#E0E0DF; --ok-ink:#383838;
+  --primary:#E0E0DF; --primary-ink:#2e2e2e; --primary-line:#bdbdbd;
+  --dialog:#FAFAF9; --field:#EDEDEC;
   --num:"Barlow Condensed","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
   --body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
   --row:46px;
@@ -56,15 +56,15 @@
 }
 /* ===== ダーク（Hub の「画面の色」か、端末の設定。決めるのは head の script） ===== */
 :root[data-theme="dark"]{
-  --bg:#000000; --surface:#000000; --raise:#121212; --ink:#cccccc; --muted:#8f8f8f; --faint:#5c5c5c; --line:#262626;
-  --free:#000000; --free-line:#4a4a4a; --free-ink:#8a8a8a;
-  --taken:#222222; --taken-ink:#cccccc; --crew:#2c2c2c;
-  --accent:#6f97ff; --mine:#6f97ff; --mine-ink:#000000;
+  --bg:#121212; --surface:#121212; --raise:#1E1E1E; --ink:#cccccc; --muted:#8f8f8f; --faint:#5c5c5c; --line:#2A2A2A;
+  --free:#121212; --free-line:#4a4a4a; --free-ink:#8a8a8a;
+  --taken:#282828; --taken-ink:#cccccc; --crew:#323232;
+  --accent:#6f97ff; --mine:#6f97ff; --mine-ink:#161616;
   --sel:#111a33; --sel-line:#6f97ff; --sel-ink:#b8c9ff;
-  --today:#141414; --tag:#2e2e2e; --tag-ink:#d0d0d0;
-  --danger:#cccccc; --danger-soft:#1a1a1a; --ok:#2a2a2a; --ok-ink:#d6d6d6;
-  --primary:#2a2a2a; --primary-ink:#dcdcdc; --primary-line:#5a5a5a;
-  --dialog:#161616; --field:#202020;
+  --today:#1C1C1C; --tag:#343434; --tag-ink:#d0d0d0;
+  --danger:#cccccc; --danger-soft:#202020; --ok:#2E2E2E; --ok-ink:#d6d6d6;
+  --primary:#2E2E2E; --primary-ink:#dcdcdc; --primary-line:#5a5a5a;
+  --dialog:#1A1A1A; --field:#242424;
   color-scheme: dark;
 }
 *{box-sizing:border-box}
@@ -201,7 +201,7 @@ details summary{cursor:pointer;font-weight:700}
 
 /* ===== ダイアログ ===== */
 dialog{border:0;border-radius:20px;width:min(460px,calc(100% - 24px));padding:22px;box-shadow:0 24px 80px #0005;background:var(--dialog);color:var(--ink);outline:1px solid var(--line)}
-dialog::backdrop{background:#000000b3}
+dialog::backdrop{background:rgba(18,18,18,.7)}
 dialog h2{margin:0 0 12px;font-size:1.15rem}
 form{display:grid;gap:14px}
 label{display:grid;gap:6px;font-size:.88rem;font-weight:600}
