@@ -54,6 +54,7 @@ header h1{font-size:1.1rem;margin:0;flex:1;min-width:0;white-space:nowrap;overfl
 .list .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list .t small{color:var(--muted);font-size:.8rem}
 .empty{color:var(--muted);padding:24px 16px}
+.credit{margin:auto 0 0;padding:20px 16px 12px;text-align:right;font-size:.68rem;letter-spacing:.06em;color:var(--muted);opacity:.7}   /* 作った人（本人 12/21：一覧のいちばん下に小さく右寄せ。直す画面には出さない） */
 .btn{border:1px solid var(--line2);background:none;border-radius:8px;padding:8px 16px;font-size:.9rem;display:inline-flex;align-items:center;gap:8px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.sm{padding:4px 8px;font-size:.8rem}
@@ -161,10 +162,11 @@ textarea{width:100%;min-height:80px;padding:8px;border:1px solid var(--line2);bo
 <!-- 一覧 -->
 <section class="view" id="vList">
   <header><h1>フォーメーション</h1><span class="who" id="who"></span><button class="btn sm" id="login">ログイン</button></header>
-  <div style="overflow:auto;flex:1;min-height:0">
+  <div style="overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column">
     <p class="empty" id="loading">読み込んでいます…</p>
     <div id="works"></div>
     <p class="empty" id="noWorks" hidden>まだありません。</p>
+    <p class="credit">Made by Taishi</p>
   </div>
   <div class="foot">
     <button class="btn pri" id="newWork"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新しく作る</button>
