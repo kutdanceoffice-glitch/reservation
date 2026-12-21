@@ -358,12 +358,15 @@ const SPECIAL = {
 };
 /** その日に予約できる時間の枠（使えない日は空） */
 function timesOf(ds){
+  if (closedReason(ds)) return [];
   const sp = SPECIAL[ds];
   if (sp) return sp.closed ? [] : ALL_TIMES.filter(t => t >= sp.from && t < sp.to);
   const wd = parseDate(ds).getDay();
   return wd >= 1 && wd <= 5 ? WEEKDAY_TIMES : [];
 }
-const closedReason = ds => (SPECIAL[ds] && SPECIAL[ds].closed) || "";
+// 冬休みは予約できない。学校が始まる 1/7 から部会（1/18）まで開ける。部会のあとは D-kuts Hub で予約する
+const BREAK_FROM = "2026-12-21", BOOK_FROM = "2027-01-07", BOOK_TO = "2027-01-18";
+const closedReason = ds => (SPECIAL[ds] && SPECIAL[ds].closed) || (ds >= BREAK_FROM && ds < BOOK_FROM ? "冬休み（1/7から予約できます）" : ds > BOOK_TO ? "1/19からは D-kuts Hub で予約" : "");
 /** 表に出す日か（平日と、特別な日） */
 const dayShown = ds => { const wd = parseDate(ds).getDay(); return (wd >= 1 && wd <= 5) || !!SPECIAL[ds]; };
 const MAX_DAYS = 14;               // ふだんは何日先まで予約できるか
